@@ -97,7 +97,8 @@ func detectStatThenOpen(e *extractor, fn *ast.FuncDecl, imports map[string]strin
 					Rule:     RuleStatThenOpen,
 					Call:     key + "." + name,
 					Location: e.locOf(call),
-					Evidence: fmt.Sprintf("%s.%s of %s (stat'd at %s) — double syscall and a TOCTOU window; open and handle the error instead", key, name, printed, statLoc),
+					Evidence: fmt.Sprintf("%s.%s of %s (stat'd at %s) — double syscall and a TOCTOU window; %s",
+						key, name, printed, statLoc, statThenAdvice(e, key, name, call)),
 				})
 			}
 		}
@@ -106,6 +107,18 @@ func detectStatThenOpen(e *extractor, fn *ast.FuncDecl, imports map[string]strin
 	})
 
 	return obs
+}
+
+// statThenAdvice is the fix clause for a stat-then-open pair. Write-shaped
+// openers get the first-party atomic-write pointer (fix-should-name-the-fix:
+// its fingerprint check replaces the existence stat); read-shaped ones keep
+// the plain open-and-handle-error advice — go-atomic-write has no read face.
+func statThenAdvice(e *extractor, key, name string, call *ast.CallExpr) string {
+	if key == "os.WriteFile" || key == "os.Create" || (key == "os.OpenFile" && openFileCreates(e, call)) {
+		return "open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)"
+	}
+
+	return "open and handle the error instead"
 }
 
 // tinyBufferThreshold is the page-size bar: reads below it mean syscall
@@ -229,7 +242,7 @@ func detectWriteNonAtomic(e *extractor, fn *ast.FuncDecl, imports map[string]str
 			Rule:     RuleWriteNonAtomic,
 			Call:     callKey(imports, w),
 			Location: e.locOf(w),
-			Evidence: evidenceOf(&e.fset, w) + " — direct final-path write without a temp+rename in this function; a crash mid-write tears the file",
+			Evidence: evidenceOf(&e.fset, w) + " — direct final-path write without a temp+rename in this function",
 		})
 	}
 

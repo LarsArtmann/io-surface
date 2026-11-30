@@ -138,7 +138,7 @@ var detectorRules = []RuleDef{
 		Severity:    SeverityInfo,
 		Description: "a direct final-path write without a temp+rename in the same function",
 		Message: func(o Observation) string {
-			return o.Evidence + " — a crash mid-write tears the file; write a temp file and os.Rename it into place (or declare the write harmless with claims durability \"ephemeral\")"
+			return o.Evidence + " — a crash mid-write tears the file; use github.com/larsartmann/go-atomic-write (atomicwrite.Write/WriteVerified: temp+fsync+rename under a fingerprint check), or declare the write harmless with claims durability \"ephemeral\""
 		},
 	},
 	{
