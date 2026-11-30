@@ -69,7 +69,7 @@ info    io-surface/io-in-loop            cmd/app.repeatTargetInLoop  cmd/app/loo
 info    io-surface/io-in-loop            cmd/app.tinyBufferReadFull  cmd/app/loops.go:116
         io.ReadFull(f, buf) — I/O inside a loop (N+1 shape); consider hoisting or batching
 info    io-surface/stat-then-open        cmd/app.statLstatThenWrite  cmd/app/loops.go:57
-        os.WriteFile of path (stat'd at cmd/app/loops.go:50) — double syscall and a TOCTOU window; open and handle the error instead
+        os.WriteFile of path (stat'd at cmd/app/loops.go:50) — double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)
 info    io-surface/stat-then-open        cmd/app.statThenReadFile  cmd/app/loops.go:46
         os.ReadFile of path (stat'd at cmd/app/loops.go:42) — double syscall and a TOCTOU window; open and handle the error instead
 info    io-surface/tiny-buffer           cmd/app.tinyBufferReadFull  cmd/app/loops.go:116

@@ -305,6 +305,19 @@ func TestDetectLoopAndTimeoutRules(t *testing.T) {
 			if !strings.Contains(o.Evidence, "stat'd at") {
 				t.Errorf("stat-then-open evidence lacks both locations: %q", o.Evidence)
 			}
+			// Fix-should-name-the-fix: write-shaped openers point at the
+			// first-party atomic-write library; read-shaped ones must not
+			// (it has no read face). The golden update cannot catch this —
+			// it regenerates whatever the binary emits.
+			hasLib := strings.Contains(o.Evidence, "go-atomic-write")
+			writeShape := strings.Contains(o.Call, "WriteFile") || strings.Contains(o.Call, "Create") ||
+				strings.Contains(o.Call, "OpenFile")
+			if writeShape && !hasLib {
+				t.Errorf("write-shaped stat-then-open lacks the atomic-write pointer: %q", o.Evidence)
+			}
+			if !writeShape && hasLib {
+				t.Errorf("read-shaped stat-then-open must not name go-atomic-write: %q", o.Evidence)
+			}
 		}
 	}
 	if literals != 2 { // clientWithoutTimeout + clientWithTransport

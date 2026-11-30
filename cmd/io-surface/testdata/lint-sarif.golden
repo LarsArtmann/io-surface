@@ -1064,7 +1064,7 @@
           "ruleId": "io-surface/stat-then-open",
           "level": "note",
           "message": {
-            "text": "os.WriteFile of path (stat'd at cmd/app/loops.go:50) — double syscall and a TOCTOU window; open and handle the error instead"
+            "text": "os.WriteFile of path (stat'd at cmd/app/loops.go:50) — double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)"
           },
           "locations": [
             {
