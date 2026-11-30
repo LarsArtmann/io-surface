@@ -28,8 +28,8 @@ CI fails when this block goes stale (`render --doc … --check`).
 | `internal/extract.extractor.parseFile`       | `internal/extract/extract.go:234`   | —                                                         | —                                        | —          | —    | —     |
 | `internal/extract.extractor.walk`            | `internal/extract/extract.go:94`    | —                                                         | —                                        | —          | —    | —     |
 | `internal/extract.runExtract`                | `internal/extract/tables.go:104`    | —                                                         | —                                        | —          | —    | —     |
-| `internal/manifest.Load`                     | `internal/manifest/manifest.go:219` | —                                                         | —                                        | —          | —    | —     |
-| `internal/manifest.Manifest.Validate`        | `internal/manifest/manifest.go:498` | —                                                         | —                                        | —          | —    | —     |
+| `internal/manifest.Load`                     | `internal/manifest/manifest.go:255` | —                                                         | —                                        | —          | —    | —     |
+| `internal/manifest.Manifest.Validate`        | `internal/manifest/manifest.go:542` | —                                                         | —                                        | —          | —    | —     |
 
 ### Judgments
 
