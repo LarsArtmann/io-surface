@@ -98,7 +98,7 @@ func detectStatThenOpen(e *extractor, fn *ast.FuncDecl, imports map[string]strin
 					Call:     key + "." + name,
 					Location: e.locOf(call),
 					Evidence: fmt.Sprintf("%s.%s of %s (stat'd at %s) — double syscall and a TOCTOU window; %s",
-						key, name, printed, statLoc, statThenAdvice(e, key, name, call)),
+						key, name, printed, statLoc, statThenAdvice(e, key+"."+name, call)),
 				})
 			}
 		}
@@ -113,8 +113,8 @@ func detectStatThenOpen(e *extractor, fn *ast.FuncDecl, imports map[string]strin
 // openers get the first-party atomic-write pointer (fix-should-name-the-fix:
 // its fingerprint check replaces the existence stat); read-shaped ones keep
 // the plain open-and-handle-error advice — go-atomic-write has no read face.
-func statThenAdvice(e *extractor, key, name string, call *ast.CallExpr) string {
-	if key == "os.WriteFile" || key == "os.Create" || (key == "os.OpenFile" && openFileCreates(e, call)) {
+func statThenAdvice(e *extractor, callKey string, call *ast.CallExpr) string {
+	if callKey == "os.WriteFile" || callKey == "os.Create" || (callKey == "os.OpenFile" && openFileCreates(e, call)) {
 		return "open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)"
 	}
 
