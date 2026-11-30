@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Nothing yet.
 
+### Changed
+
+- `write-non-atomic` findings now name the sanctioned fix: github.com/larsartmann/go-atomic-write (temp+fsync+rename under a fingerprint check), instead of generic temp+rename prose.
+- `stat-then-open` findings are call-aware: write-shaped openers (`os.WriteFile`, `os.Create`, creating `os.OpenFile`) point at go-atomic-write — its fingerprint check replaces the existence stat; read-shaped openers keep the open-and-handle-the-error advice.
+
 ## [0.7.0] - 2026-11-22
 
 ### Changed
