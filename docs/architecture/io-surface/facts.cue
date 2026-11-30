@@ -5,7 +5,7 @@
 package io_surface
 
 audit: {
-	commit: "23a9aad-dirty"
+	commit: "26af1c6"
 	date:   "2026-11-30"
 	claims: 24
 	method: "io-surface extract (AST, stdlib-only)"
