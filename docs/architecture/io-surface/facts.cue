@@ -5,8 +5,8 @@
 package io_surface
 
 audit: {
-	commit: "75daeb4-dirty"
-	date:   "2026-11-22"
+	commit: "b790ab2-dirty"
+	date:   "2026-11-30"
 	claims: 24
 	method: "io-surface extract (AST, stdlib-only)"
 }
@@ -147,7 +147,7 @@ sites: {
 	}
 	"internal/manifest.Load": {
 		location: [
-			"internal/manifest/manifest.go:219",
+			"internal/manifest/manifest.go:255",
 		]
 		family: "file-read"
 		facts: {
@@ -156,7 +156,7 @@ sites: {
 	}
 	"internal/manifest.Manifest.Validate": {
 		location: [
-			"internal/manifest/manifest.go:498",
+			"internal/manifest/manifest.go:542",
 		]
 		family: "file-read"
 		facts: {
