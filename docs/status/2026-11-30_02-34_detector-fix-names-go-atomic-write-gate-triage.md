@@ -5,6 +5,7 @@
 also triaged every gate red that surfaced along the way.
 
 **VERIFIED** (with commands, final state @ `944391a`):
+
 - Full CI-equivalent gate: `./scripts/self-gate.sh` → exit 0 (build, vet, all 12 packages,
   gofmt, self-check, facts-fresh, self-render, doc-fresh, SARIF, docs-gates battery 10/10 PASS).
 - Live lint output: `go run ./cmd/io-surface lint --root testdata/detectors` carries exactly
@@ -22,6 +23,7 @@ also triaged every gate red that surfaced along the way.
   facts (lines 142-144).
 
 **NOT verified** (and why):
+
 - The audit-all gate flip (64 unharvested → green) was authored by a CONCURRENT session
   (`pgrep` shows 4× `crush -y` live). I verified the gate result, NOT their 64 verdicts.
 - go-atomic-write runtime behavior (no test program executed; API read statically).
@@ -155,6 +157,7 @@ also triaged every gate red that surfaced along the way.
 rows referencing `TODO #n` already live in TODO_LIST — do not double-enter them)
 
 **Direct from this session:**
+
 1. Cut the release (v0.8.0 or v0.7.1 — owner call): CHANGELOG `[Unreleased] > Changed`
    carries the user-visible message changes; follow `docs/release-protocol.md`.
 2. Add an OpenFile-creating stat-then-open fixture case to `testdata/detectors` +
@@ -206,47 +209,47 @@ rows referencing `TODO #n` already live in TODO_LIST — do not double-enter the
 **Already parked in TODO_LIST (cited, not new):**
 27. TODO row 185 (from this session's harvest): T27 re-score — same as #18 above.
 28. TODO row 27: dnsblockd reverse mode in `check-io-surface.sh` + nix check; retire
-    `tools/io-extract`.
+`tools/io-extract`.
 29. TODO row 41: server-side push mirror Forgejo → GitHub (kills manual dual-push; #6
-    is the manual stopgap).
+is the manual stopgap).
 30. TODO row 184: decide the two upload-only CI artifacts (lint SARIF artifact shape).
 31. TODO row 143: root-cause the fleet tooling deployment pin refresh.
 32. TODO row 133: go-finding capability request — run-level SARIF propertyBag.
 33. TODO row 63: wire cmdguard-lint into CI once the lint module ships without replace.
 34. TODO row 166: `.go-structure-linter.yaml` re-evaluation by 2027-02-11 (suppression
-    expiry).
+expiry).
 35. TODO row 167: archive `portfolio-io-insights.html` out of the repo root.
 36. Review b4 (from 2026-11-07 review): ErrConcurrentModification branch test via
-    read-func seam injection (AppendBaseline first).
+read-func seam injection (AppendBaseline first).
 37. Review b5: applyDoc seam test for concurrent modification.
 38. Review b19: document in scaffold.go why `WriteIfChanged` is rejected for facts.cue
-    refresh (audit commit line changes every run) — verify it is actually documented.
+refresh (audit commit line changes every run) — verify it is actually documented.
 39. Keep the docs-gates ratchet discipline: audit_max stays 0, never raises (cadence
-    currently healthy; the fleet default did the work this run).
+currently healthy; the fleet default did the work this run).
 40. Next `docs-gates purge` will collect the newly-struck rows 179/181 — verify the
-    CHANGELOG purge entry carries full task text, not the fragment-only shape that hit
-    6 open rows on 2026-11-21.
+CHANGELOG purge entry carries full task text, not the fragment-only shape that hit
+6 open rows on 2026-11-21.
 41. At release: prune `[Unreleased] > Added/Fixed` "Nothing yet." placeholders.
 42. Verify the release protocol pointer (version const in `cmd/io-surface/main.go`)
-    survived the foreign manifest.go refactor untouched (it was internal/manifest, so
-    likely — verify at release time).
+survived the foreign manifest.go refactor untouched (it was internal/manifest, so
+likely — verify at release time).
 43. Archived status reports quoting the OLD message text: leave per annotate-only
-    policy; add no rewrites.
+policy; add no rewrites.
 44. DOMAIN_LANGUAGE.md detector-vocabulary line: confirm still accurate at release
-    (it lists rule IDs, not message prose — expect no change).
+(it lists rule IDs, not message prose — expect no change).
 45. Baseline discipline: this change added zero sites — assert no baseline growth
-    happened in any concurrent session's manifest edits.
+happened in any concurrent session's manifest edits.
 46. Schedule the next fleetscan re-baseline post-release (`scripts/fleetscan.sh`,
-    outputs to docs/evidence/ per its provenance contract).
+outputs to docs/evidence/ per its provenance contract).
 47. Evaluate whether any consumer width-parses finding text (goldens are internal;
-    external consumers parse by rule ID — confirm on the pilots before release).
+external consumers parse by rule ID — confirm on the pilots before release).
 48. lessons.md candidate (crush-config, by commit): "content-verify regen output; an
-    auto-accepting updater is not a test".
+auto-accepting updater is not a test".
 49. lessons.md candidate (crush-config, by commit): "pgrep concurrent writers before
-    shared-state edits" — already an AGENTS sharp edge here; generalize only if it
-    recurred in another repo.
+shared-state edits" — already an AGENTS sharp edge here; generalize only if it
+recurred in another repo.
 50. After any future rule-severity promotion: re-check the message policy (severity and
-    suggestion text travel together in the registry — one edit site, keep it that way).
+suggestion text travel together in the registry — one edit site, keep it that way).
 
 ## g) Questions I can NOT figure out myself
 

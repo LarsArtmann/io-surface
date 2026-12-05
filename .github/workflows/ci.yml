@@ -77,7 +77,7 @@ jobs:
       # dprint pass, or the first local `dprint fmt` after an honest render
       # would redden the --check gate. Verified locally before wiring.
       - name: Inventory survives dprint
-        uses: dprint/check@371a959e3c77f34a76a03d2c50df2e3f2302d016 # v2.6
+        uses: dprint/check@84bad67496489d795764b52b60d0667746b2961f # v2.7
         with:
           args: "docs/architecture/io-surface/INVENTORY.md"
 
