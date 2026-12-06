@@ -189,7 +189,7 @@ func (r *refresher) refreshSites(sitesStruct *ast.StructLit, sites []*extract.Si
 		r.refreshEntry(entry, s)
 	}
 	if appended.Len() > 0 {
-	r.insertInto(sitesStruct.Rbrace, appended.String())
+		r.insertInto(sitesStruct.Rbrace, appended.String())
 	}
 }
 

@@ -221,9 +221,9 @@ case. Type-fact resolution is out of scope BY DESIGN: such sites get
   SDKs are to be used where useful); the 11 remaining stdlib-constructor
   functions are the measured migration backlog. Rationale:
   `docs/erraudit-policy.md`.
-- Detector messages name `github.com/larsartmann/go-atomic-write` as the
-  sanctioned fix for write shapes ONLY — deliberately never for read shapes
-  (the library has no read face).
+- Detector messages name github.com/larsartmann/go-atomic-write as the sanctioned
+  fix for write shapes ONLY — deliberately never for read shapes (the library
+  has no read face).
 - Manifest editing: `facts.cue` is mechanical (regenerate, never hand-edit
   locations); `claims.cue`/`baseline.cue` are human judgment (never
   overwrite). `schema.cue` source of truth is `internal/scaffold/schema.cue`.

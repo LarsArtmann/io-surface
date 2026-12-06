@@ -31,6 +31,12 @@ type Observation struct {
 	// against this set, so the lint face needs no second AST pass. Populated
 	// by emit for detector observations only.
 	FuncCalls []string `json:"funcCalls,omitempty"`
+	// HandleEscapes reports, for closer-missing observations only, that the
+	// handle leaves the enclosing function through an AST-visible return or
+	// store. The lint face needs this as corroboration before a
+	// claims.ownership="caller" claim may drop the finding: a claim without a
+	// visible hand-off is not trusted. False for every other rule.
+	HandleEscapes bool `json:"handleEscapes,omitempty"`
 }
 
 // Rule names for the detector vocabulary (D7: additive and stable; the lint

@@ -232,8 +232,14 @@ func detectCloserMissing(e *extractor, c *capture) []Observation {
 	if scan.closed || scan.transferred {
 		return nil
 	}
+	obs := e.emit(c, RuleCloserMissing, evidenceOf(&e.fset, c.parent))
+	obs.HandleEscapes = handleEscapes(c.fn.Body, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
 
-	return []Observation{e.emit(c, RuleCloserMissing, evidenceOf(&e.fset, c.parent))}
+		return ok && id.Name == binding.Name && id.Pos() != binding.Pos()
+	})
+
+	return []Observation{obs}
 }
 
 // closerScan classifies every mention of the constructor-bound identifier.
@@ -327,8 +333,82 @@ func detectBodyUnclosed(e *extractor, c *capture) []Observation {
 	if scan.closed || scan.transferred {
 		return nil
 	}
+	obs := e.emit(c, RuleCloserMissing, evidenceOf(&e.fset, c.parent))
+	obs.HandleEscapes = handleEscapes(c.fn.Body, func(n ast.Node) bool {
+		return isBodySelector(n, binding.Name)
+	})
 
-	return []Observation{e.emit(c, RuleCloserMissing, evidenceOf(&e.fset, c.parent))}
+	return []Observation{obs}
+}
+
+// isBodySelector reports whether n is the `<name>.Body` selector expression.
+func isBodySelector(n ast.Node, name string) bool {
+	sel, ok := n.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Body" {
+		return false
+	}
+	x, ok := sel.X.(*ast.Ident)
+
+	return ok && x.Name == name
+}
+
+// handleEscapes reports whether the tracked handle expression (matched by
+// match at any depth) leaves the enclosing function through a shape the AST
+// can see: inside a return statement, on the value side of an assignment, or
+// as the value sent on a channel. It is read-only and runs only after a
+// closer-missing finding is already decided, so it can never change a
+// verdict; it only tells the lint face that a claims.ownership="caller"
+// claim has something to corroborate. Mere uses (method calls, call
+// arguments, comparisons) do not count. Nested function literals are skipped:
+// their returns and stores belong to a different function.
+func handleEscapes(body *ast.BlockStmt, match func(ast.Node) bool) bool {
+	if body == nil {
+		return false
+	}
+	s := escapeScan{match: match}
+	ast.Walk(&s, body)
+
+	return s.escapes
+}
+
+// escapeScan keeps the ancestor stack so a matched handle can be classified
+// by its nearest return, assignment or send ancestor.
+type escapeScan struct {
+	match   func(ast.Node) bool
+	stack   []ast.Node
+	escapes bool
+}
+
+func (s *escapeScan) Visit(n ast.Node) ast.Visitor {
+	if n == nil {
+		s.stack = s.stack[:len(s.stack)-1]
+
+		return nil
+	}
+	if _, ok := n.(*ast.FuncLit); ok {
+
+		return nil
+	}
+	if s.match(n) {
+		for i := len(s.stack) - 1; i >= 0; i-- {
+			switch p := s.stack[i].(type) {
+			case *ast.ReturnStmt:
+				s.escapes = true
+			case *ast.AssignStmt:
+				// Position against the operator separates `m[k] = f` from `f = x`.
+				s.escapes = n.Pos() > p.TokPos
+			case *ast.SendStmt:
+				s.escapes = n.Pos() >= p.Value.Pos() && n.End() <= p.Value.End()
+			default:
+				continue
+			}
+
+			break
+		}
+	}
+	s.stack = append(s.stack, n)
+
+	return s
 }
 
 // bodyScan classifies mentions of the response binding: field accesses are
