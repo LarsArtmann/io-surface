@@ -46,7 +46,7 @@
         ];
         src = packageSrc;
         subPackages = [ "cmd/io-surface" ];
-        vendorHash = "sha256-HPggmhV7yPt441HeeIf0WMinA/r2+YrID9tydlBzcsI=";
+        vendorHash = "sha256-fOoBboJ31UtDUrC8fGyURsIUfwR0wEoLLMtuL59Dork=";
         # Match the fleet build: vendoring via the module proxy.
         proxyVendor = true;
         enableTestCheck = true;

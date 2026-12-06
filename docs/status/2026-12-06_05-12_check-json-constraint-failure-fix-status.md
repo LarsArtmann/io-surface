@@ -11,15 +11,15 @@ were NOT touched.
 
 ## What was done
 
-| Change                                                                                                      | File                                             |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `constraintError` now returns a typed `*ConstraintError{Dir, Violations, Cause}` (wraps `ErrConstraints`)  | `internal/manifest/manifest.go`, `errors.go`     |
-| `check.ConstraintReport(dir, violations)`: one `io-surface/manifest-validation` error finding per violation | `internal/check/check.go`                       |
-| `runCheck` turns a `*ConstraintError` into a report before the emission switch; exit 1 via `errFindings`   | `cmd/io-surface/commands.go:112`                 |
-| E2E test: json (`--json` + `--format json`), sarif, text — each asserting rule/severity/site id/exit 1     | `cmd/io-surface/main_test.go`                   |
-| Unit test: `Load` surfaces `*ConstraintError`, `errors.Is(ErrConstraints)` still true                       | `internal/manifest/manifest_errors_test.go`     |
-| `facts.cue` refreshed with `init --force` (9 location lines, nothing else)                                   | `docs/architecture/io-surface/facts.cue`        |
-| CHANGELOG `[Unreleased]` Fixed entry + README JSON-contract paragraph                                        | `CHANGELOG.md`, `README.md`                     |
+| Change                                                                                                      | File                                         |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `constraintError` now returns a typed `*ConstraintError{Dir, Violations, Cause}` (wraps `ErrConstraints`)   | `internal/manifest/manifest.go`, `errors.go` |
+| `check.ConstraintReport(dir, violations)`: one `io-surface/manifest-validation` error finding per violation | `internal/check/check.go`                    |
+| `runCheck` turns a `*ConstraintError` into a report before the emission switch; exit 1 via `errFindings`    | `cmd/io-surface/commands.go:112`             |
+| E2E test: json (`--json` + `--format json`), sarif, text — each asserting rule/severity/site id/exit 1      | `cmd/io-surface/main_test.go`                |
+| Unit test: `Load` surfaces `*ConstraintError`, `errors.Is(ErrConstraints)` still true                       | `internal/manifest/manifest_errors_test.go`  |
+| `facts.cue` refreshed with `init --force` (9 location lines, nothing else)                                  | `docs/architecture/io-surface/facts.cue`     |
+| CHANGELOG `[Unreleased]` Fixed entry + README JSON-contract paragraph                                       | `CHANGELOG.md`, `README.md`                  |
 
 Verification (all run this session):
 
