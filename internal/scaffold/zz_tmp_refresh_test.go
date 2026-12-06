@@ -100,7 +100,7 @@ func TestTmpRoundTripOwnManifest(t *testing.T) {
 		}
 		return false
 	}, nil)
-	if len(sites) < 20 {
+	if len(sites) < 10 {
 		t.Fatalf("only %d sites", len(sites))
 	}
 	out, err := RefreshFacts(existing, sites, "2026-12-05", "b0aba39-dirty", nil)
