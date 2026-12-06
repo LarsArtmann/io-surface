@@ -1,0 +1,1687 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>io-surface: pareto plan for all TODOs (green master, ship v0.8.0, unblock dnsblockd)</title>
+    <style>
+      /* =========================================================================
+         BAUHAUS DARK — Dashboard template
+         Design language: form follows function. Primary colors on graphite.
+         Zero external dependencies: system fonts, no CDN, no build step.
+         Token architecture: see references/bauhaus-tokens.md
+         ========================================================================= */
+
+      :root {
+        /* --- Primitive palette (Bauhaus Dark) --- */
+        --color-graphite: #0e0e10;
+        --color-graphite-2: #18181d;
+        --color-graphite-3: #16161a;
+        --color-bone: #f4f4f0;
+        --color-red: #ff6b6b;
+        --color-blue: #6eb5ff;
+        --color-yellow: #f4d35e;
+        --color-amber: #ffb347;
+        --color-hairline: rgba(244, 244, 240, 0.12);
+        --color-hairline-strong: rgba(244, 244, 240, 0.25);
+
+        /* --- Semantic layer (shared vocabulary with editorial template) --- */
+        --surface: var(--color-graphite);
+        --surface-raised: var(--color-graphite-2);
+        --surface-sunken: var(--color-graphite-3);
+        --text: var(--color-bone);
+        --text-muted: rgba(244, 244, 240, 0.72);
+        --text-faint: rgba(244, 244, 240, 0.45);
+        --border: var(--color-hairline);
+        --border-strong: var(--color-hairline-strong);
+        --accent: var(--color-amber);
+        --problem: var(--color-red);
+        --solution: var(--color-blue);
+        --warning: var(--color-yellow);
+
+        /* --- Backward-compatible aliases (do not break consumer skills) --- */
+        --bg: var(--surface);
+        --bg-elevated: var(--surface-raised);
+        --bg-sunken: var(--surface-sunken);
+        --bg-card: var(--surface-raised);
+        --bg-code: var(--surface-sunken);
+        --ink: var(--text);
+        --ink-secondary: var(--text-muted);
+        --ink-muted: var(--text-faint);
+        --rose: var(--problem);
+        --rose-glow: color-mix(in srgb, var(--problem) 15%, transparent);
+        --emerald: var(--solution);
+        --emerald-glow: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber-glow: color-mix(in srgb, var(--warning) 15%, transparent);
+        --coral: var(--problem);
+        --coral-light: color-mix(in srgb, var(--problem) 15%, transparent);
+        --teal: var(--solution);
+        --teal-light: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber-light: color-mix(in srgb, var(--warning) 20%, transparent);
+
+        /* --- Shape --- */
+        --radius: 0px; /* Bauhaus default: sharp corners */
+        --radius-sm: 0px;
+
+        /* --- Type stacks (system only — zero external fonts) --- */
+        --font-heading:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-body:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-mono:
+          ui-monospace, "Cascadia Code", "Source Code Pro", "JetBrains Mono",
+          Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+      /* Sticky-header offset for anchor jumps */
+      section[id],
+      [id] {
+        scroll-margin-top: 60px;
+      }
+
+      body {
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* --- Accessibility: keyboard focus --- */
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      a:focus-visible {
+        outline-offset: -1px;
+      }
+
+      /* --- Full-bleed top bar --- */
+      .top-bar {
+        background: var(--text);
+        color: var(--surface);
+        padding: 0.6rem 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* --- Layout: optional sticky sidebar TOC --- */
+      .layout {
+        display: flex;
+        gap: 2.5rem;
+        padding: 2rem;
+      }
+      .sidebar {
+        width: 220px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 1rem;
+        align-self: flex-start;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+        display: none;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .sidebar .label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--border-strong);
+      }
+      .sidebar a {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-decoration: none;
+        padding: 0.45rem 0.75rem;
+        border-left: 2px solid transparent;
+        transition: all 0.15s ease;
+        line-height: 1.4;
+        font-weight: 500;
+      }
+      .sidebar a:hover,
+      .sidebar a.active {
+        color: var(--accent);
+        border-left-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* --- Headings --- */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: var(--font-heading);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        line-height: 1.1;
+        margin: 0 0 0.6rem;
+      }
+      h2 {
+        font-size: 1.4rem;
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--border-strong);
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+      }
+      h2 .num {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      h3 {
+        font-size: 1.1rem;
+        margin: 0 0 0.4rem;
+        font-weight: 700;
+      }
+      h4 {
+        font-size: 0.98rem;
+        margin: 0 0 0.3rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 1rem;
+      }
+
+      /* --- Hero --- */
+      .hero {
+        padding: 1.5rem 0 1.5rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 2px solid var(--border-strong);
+      }
+      .hero-badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--surface);
+        background: var(--accent);
+        padding: 0.3rem 0.7rem;
+        margin-bottom: 0.9rem;
+      }
+      .hero-subtitle {
+        font-size: 1.05rem;
+        color: var(--text-muted);
+        max-width: 70ch;
+        margin: 0;
+      }
+
+      /* Bauhaus signature: geometric shape cluster (optional) */
+      .hero-shapes {
+        position: relative;
+        height: 80px;
+        margin-bottom: 1rem;
+      }
+      .hero-shapes .circle {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 56px;
+        height: 56px;
+        background: var(--problem);
+        border-radius: 50%;
+      }
+      .hero-shapes .square {
+        position: absolute;
+        top: 24px;
+        left: 72px;
+        width: 48px;
+        height: 48px;
+        background: var(--solution);
+      }
+      .hero-shapes .tri {
+        position: absolute;
+        top: 8px;
+        left: 140px;
+        width: 0;
+        height: 0;
+        border-left: 28px solid transparent;
+        border-right: 28px solid transparent;
+        border-bottom: 48px solid var(--warning);
+      }
+
+      /* --- General cards --- */
+      .card {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1.3rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--border-strong);
+      }
+      .card-problem {
+        border-left-color: var(--problem);
+        background: color-mix(
+          in srgb,
+          var(--problem) 8%,
+          var(--surface-raised)
+        );
+      }
+      .card-solution {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 8%,
+          var(--surface-raised)
+        );
+      }
+      .card-warning {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 8%,
+          var(--surface-raised)
+        );
+      }
+
+      /* --- Issue cards --- */
+      .issue {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1.3rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--border-strong);
+      }
+      .issue-critical {
+        border-left-color: var(--problem);
+        background: color-mix(
+          in srgb,
+          var(--problem) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue-important {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue-nice {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue h3 {
+        margin-bottom: 0.3rem;
+      }
+      .issue .where {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-faint);
+        margin: 0.2rem 0 0.6rem;
+      }
+      .issue p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* --- Severity badges (used inside issue cards) --- */
+      .severity {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.55rem;
+        margin-bottom: 0.6rem;
+        color: var(--surface);
+      }
+      .severity-critical {
+        background: var(--problem);
+      }
+      .severity-important {
+        background: var(--warning);
+      }
+      .severity-nice {
+        background: var(--solution);
+      }
+
+      /* --- Inline badges (used in tables) --- */
+      .badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.5rem;
+        border: 1px solid var(--border-strong);
+        color: var(--text-muted);
+      }
+      .badge-critical {
+        color: var(--problem);
+        border-color: var(--problem);
+      }
+      .badge-high {
+        color: var(--warning);
+        border-color: var(--warning);
+      }
+      .badge-medium {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .badge-low {
+        color: var(--text-muted);
+      }
+      .badge-fixed {
+        color: var(--solution);
+        border-color: var(--solution);
+      }
+
+      /* --- Callouts (used inside issues or standalone) --- */
+      .callout {
+        margin: 0.8rem 0 0;
+        padding: 0.7rem 0.9rem;
+        border-left: 3px solid var(--border-strong);
+        background: color-mix(in srgb, var(--text) 5%, transparent);
+        font-size: 0.9rem;
+      }
+      .callout strong {
+        display: inline-block;
+        margin-right: 0.4rem;
+      }
+      .callout-solution {
+        border-left-color: var(--solution);
+        background: color-mix(in srgb, var(--solution) 10%, transparent);
+      }
+      .callout-warning {
+        border-left-color: var(--warning);
+        background: color-mix(in srgb, var(--warning) 10%, transparent);
+      }
+
+      /* --- Stat cards / scorecards (aliased vocabulary) --- */
+      .stat-grid,
+      .scorecard {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .stat-card,
+      .score-card {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1rem;
+        position: relative;
+      }
+      .stat-card::before,
+      .score-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--border-strong);
+      }
+      .stat-bad,
+      .score-bad {
+        /* default top bar already set */
+      }
+      .stat-bad::before,
+      .score-bad::before {
+        background: var(--problem);
+      }
+      .stat-good::before,
+      .score-good::before {
+        background: var(--solution);
+      }
+      .stat-warn::before,
+      .score-warn::before {
+        background: var(--warning);
+      }
+      .stat-value,
+      .score {
+        font-family: var(--font-heading);
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: var(--text);
+      }
+      .stat-bad .stat-value,
+      .score-bad .score {
+        color: var(--problem);
+      }
+      .stat-good .stat-value,
+      .score-good .score {
+        color: var(--solution);
+      }
+      .stat-warn .stat-value,
+      .score-warn .score {
+        color: var(--warning);
+      }
+      .stat-label,
+      .score-card .label {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-faint);
+        margin-top: 0.5rem;
+      }
+
+      /* --- Strengths list --- */
+      .strengths {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .strength {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.8rem;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .strength .check {
+        font-family: var(--font-mono);
+        font-weight: 700;
+        color: var(--solution);
+        font-size: 1.1rem;
+        line-height: 1.4;
+      }
+      .strength .text strong {
+        display: block;
+        margin-bottom: 0.15rem;
+      }
+      .strength .text span {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      /* --- Tables --- */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0 1.5rem;
+        font-size: 0.9rem;
+      }
+      th {
+        text-align: left;
+        padding: 0.6rem 0.9rem;
+        background: var(--surface-raised);
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      td {
+        padding: 0.6rem 0.9rem;
+        border-bottom: 1px solid var(--border);
+      }
+      tr:hover td {
+        background: var(--surface-raised);
+      }
+
+      /* --- Before/After comparison --- */
+      .compare-header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin: 1rem 0 0.5rem;
+      }
+      .compare-before,
+      .compare-after {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.4rem 0.7rem;
+        color: var(--surface);
+      }
+      .compare-before {
+        background: var(--problem);
+      }
+      .compare-after {
+        background: var(--solution);
+      }
+      .compare-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .compare-row pre {
+        margin: 0;
+      }
+
+      /* --- Code blocks + syntax highlighting --- */
+      pre {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.65;
+        overflow-x: auto;
+      }
+      code {
+        font-family: var(--font-mono);
+      }
+      p code,
+      li code,
+      td code {
+        font-size: 0.88em;
+        background: var(--surface-sunken);
+        padding: 0.1rem 0.35rem;
+      }
+      .tok-keyword {
+        color: var(--accent);
+      } /* func, type, struct, if, return */
+      .tok-type {
+        color: var(--warning);
+      } /* int, string, bool, error */
+      .tok-string {
+        color: var(--solution);
+      } /* "quoted strings" */
+      .tok-comment {
+        color: var(--text-faint);
+        font-style: italic;
+      }
+      .tok-func {
+        color: #74a9ff;
+      } /* function names */
+      .tok-number {
+        color: var(--accent);
+      } /* 42, 3.14 */
+      .tok-generic {
+        color: var(--problem);
+      } /* T, ID in generics */
+      .tok-builtin {
+        color: #4dd9ff;
+      } /* make, len, append */
+      .tok-punct {
+        color: var(--text-muted);
+      } /* { } ( ) ; = : */
+      .tok-attr {
+        color: var(--accent);
+      } /* Nix attribute names */
+
+      /* --- Dependency tree / ASCII diagrams --- */
+      .dep-tree {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .dep-tree .root {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .dep-tree .ok {
+        color: var(--solution);
+      }
+      .dep-tree .unwanted {
+        color: var(--problem);
+      }
+
+      /* --- Inline node-and-arrow diagrams --- */
+      .diagram {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+      }
+      .node {
+        display: inline-block;
+        padding: 0.35rem 0.7rem;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-strong);
+      }
+      .node-core {
+        background: var(--accent);
+        color: var(--surface);
+        border-color: var(--accent);
+      }
+      .node-problem {
+        background: var(--problem);
+        color: var(--surface);
+        border-color: var(--problem);
+      }
+      .node-good {
+        background: var(--solution);
+        color: var(--surface);
+        border-color: var(--solution);
+      }
+      .arrow {
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Grids (responsive) --- */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+
+      /* --- Inline TOC (alternative to sidebar) --- */
+      .toc {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        padding: 1rem 1.3rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .toc h3 {
+        margin-bottom: 0.5rem;
+      }
+      .toc ul {
+        list-style: none;
+        padding: 0;
+      }
+      .toc li {
+        margin: 0.25rem 0;
+      }
+      .toc a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .toc a:hover {
+        color: var(--accent);
+      }
+
+      /* --- Migration / numbered steps --- */
+      .migration-step {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+        padding: 1rem;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+      }
+      .migration-num {
+        font-family: var(--font-mono);
+        font-weight: 800;
+        font-size: 1.5rem;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .migration-content h4 {
+        margin-bottom: 0.2rem;
+      }
+      .migration-content p {
+        margin-bottom: 0;
+        color: var(--text-muted);
+        font-size: 0.92rem;
+      }
+
+      /* --- Footer --- */
+      .footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.8rem;
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Responsive --- */
+      @media (min-width: 1024px) {
+        .sidebar {
+          display: block;
+        }
+      }
+      @media (max-width: 768px) {
+        .layout {
+          flex-direction: column;
+          padding: 1rem;
+        }
+        .top-bar {
+          padding: 0.6rem 1rem;
+          flex-wrap: wrap;
+          gap: 0.3rem;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .compare-header,
+        .compare-row {
+          grid-template-columns: 1fr;
+        }
+        .stat-grid,
+        .scorecard {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .migration-step {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Full-bleed top bar (optional — remove for quieter reports) -->
+    <div class="top-bar">
+      <span>PARETO PLAN &middot; ALL TODOS</span>
+      <span>2026-12-06</span>
+      <span>io-surface &middot; Crush session on glm-5.4</span>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" data-nav>
+        <nav>
+          <div class="label">Contents</div>
+          <a href="#summary">Summary</a>
+          <a href="#baseline">01 Verified baseline</a>
+          <a href="#pareto">02 Pareto tiers</a>
+          <a href="#comprehensive">03 Comprehensive plan</a>
+          <a href="#fine">04 Fine plan</a>
+          <a href="#coverage">05 Coverage map</a>
+          <a href="#graph">06 Execution graph</a>
+          <a href="#decisions">07 Owner decisions</a>
+          <a href="#guardrails">08 Guardrails</a>
+          <a href="#errata">09 Errata</a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <div class="hero">
+          <div class="hero-shapes">
+            <div class="circle"></div>
+            <div class="square"></div>
+            <div class="tri"></div>
+          </div>
+          <div class="hero-badge">Pareto plan</div>
+          <h1>Green master, ship v0.8.0, unblock dnsblockd</h1>
+          <p class="hero-subtitle">Every open TODO, sorted by importance, impact, effort and customer value: 
+            27 tasks of 30-100 minutes, split into 176 micro-tasks of at most 12 minutes (1812 min, 30.2 h).
+          </p>
+        </div>
+
+        <div class="callout callout-warning">
+          <strong>Read first: master is red.</strong> GitHub CI failed on the last three pushes
+          (runs 47554499823, 47621409407, 47633598734): the embedded inventory doc is stale and the pinned docs-gates
+          battery reports four red gates. Code is healthy (build, vet, 12 of 12 test packages green). Tasks 01-03 fix it in 114 minutes.
+        </div>
+
+        <p><strong>Provenance.</strong> Created 2026-12-06 13:23 CET &middot; pareto-planning agent &middot; backlog basis verified at HEAD 1c4db15:
+          TODO_LIST.md (20 open rows + 9 struck), GitHub #2, #5, #6 + dnsblockd#57, the three unharvested report lists
+          (12-06, 11-30, two off-canon 11-22 reports), the 11-22 20-31 report, ROADMAP.md and FEATURES.md.
+          Prior plans read: the 11-22 unblock-and-release plan (Markdown) and the 11-11 full-code-review plan (HTML, dark series).
+          Every count below was produced by a command in section 01; nothing here is executed yet, this is the plan.</p>
+
+        <h2 id="summary"><span class="num">00</span>Summary</h2>
+        <div class="stat-grid">
+          <div class="stat-card "><div class="stat-value">27</div><div class="stat-label">tasks (30-100 min)</div></div>
+          <div class="stat-card "><div class="stat-value">176</div><div class="stat-label">micro-tasks (max 12 min)</div></div>
+          <div class="stat-card "><div class="stat-value">30.2 h</div><div class="stat-label">total estimated effort</div></div>
+          <div class="stat-card stat-good"><div class="stat-value">12 min</div><div class="stat-label">largest micro-task</div></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card stat-warn"><div class="stat-value">3</div><div class="stat-label">tasks in the 1% tier (114 min)</div></div>
+          <div class="stat-card "><div class="stat-value">2</div><div class="stat-label">tasks ship v0.8.0 (170 min)</div></div>
+          <div class="stat-card "><div class="stat-value">20</div><div class="stat-label">open TODO rows, 13 owner-gated</div></div>
+          <div class="stat-card stat-bad"><div class="stat-value">24</div><div class="stat-label">owner decisions queued</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card card-problem">
+            <h4>Blocker 1: CI is red on master</h4>
+            <p>`test` job fails at <code>Inventory doc is fresh</code> (<code>cmd/io-surface.applyDoc</code> moved from <code>cmd/io-surface/commands.go:366</code> to :374 in the
+            #6 fix and the embedded block was not re-rendered). Before that step turned red, <code>Docs gates</code> failed:
+            freshness 2, audit-all 3, annotate 1, cadence ARCHIVE-OVERDUE (oldest report 25 days old, threshold 21).</p>
+          </div>
+          <div class="card card-problem">
+            <h4>Blocker 2: three finished trains are unreleased</h4>
+            <p>Schema v1.3 is code-complete since 2026-11-22 (16th gate rule, ownership claims, closed-ten capabilities) but v0.7.0 shipped
+            before it; the fix-naming detector messages and the #6 JSON-contract fix sit in <code>[Unreleased]</code>. The docs still say
+            v1.2 and 14 rules (<code>AGENTS.md:71</code>, <code>:97</code>, <code>docs/DOMAIN_LANGUAGE.md:51</code>, <code>FEATURES.md:67</code>).</p>
+          </div>
+          <div class="card card-warning">
+            <h4>Blocker 3: the backlog lies in three places</h4>
+            <p>#133 is done upstream but reads BLOCKED; #135 and #136 read TODO but are code-complete; #167's file is no longer tracked.
+            155 section-f lines in three reports were never harvested, and two 11-22 reports use an off-canon heading that makes their
+            74 lines invisible to every gate.</p>
+          </div>
+          <div class="card card-solution">
+            <h4>The 1%: tasks 01-03, 114 minutes</h4>
+            <p>Re-embed the inventory doc, green the pinned battery (3 harvested rows, 1 inline-code fix, the overdue archive ritual),
+            push, watch CI green, close #6. Until this lands no later task can honestly claim <code>CI green</code>.</p>
+          </div>
+        </div>
+
+        <h3>What is already green (do not redo)</h3>
+        <div class="strengths">
+          <div class="strength"><div class="check">+</div><div class="text"><strong>Build, vet, tests</strong><span>`go build ./...`, `go vet ./...`, `go test ./...`: 12 of 12 packages ok, `gofmt -l .` empty.</span></div></div>
+          <div class="strength"><div class="check">+</div><div class="text"><strong>Self-hosting gate</strong><span>`check --root .`: 17 declared, 17 extracted, 2 baselined, 0 errors, 0 warnings, 0 infos.</span></div></div>
+          <div class="strength"><div class="check">+</div><div class="text"><strong>Schema copies</strong><span>`internal/scaffold/schema.cue` and the deployed copy are byte-identical (`cmp`).</span></div></div>
+          <div class="strength"><div class="check">+</div><div class="text"><strong>Push state</strong><span>HEAD 1c4db15 is on both remotes, 0 ahead (the 11-30 and 12-06 push items are done).</span></div></div>
+          <div class="strength"><div class="check">+</div><div class="text"><strong>Upstream</strong><span>go-finding#53 closed 2026-11-23; v1.16.0 is consumed since v0.7.0.</span></div></div>
+        </div>
+
+        <h2 id="baseline"><span class="num">01</span>Verified baseline (Step 0, done not assumed)</h2>
+        <p>Every row below was produced at 1c4db15 on 2026-12-06. A number without the command that produced it is unverified.
+        </p>
+        <div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th><th>Command</th></tr></thead><tbody>
+<tr><td><strong>HEAD</strong></td><td>1c4db15, pushed to <code>origin</code> and <code>github</code> (0 ahead each)</td><td><code>`git rev-list --count origin/master..HEAD`</code></td></tr>
+<tr><td><strong>Build, vet, tests</strong></td><td class="yes">green, 12 of 12 packages</td><td><code>`go build ./...`, `go vet ./...`, `go test ./...`</code></td></tr>
+<tr><td><strong>gofmt</strong></td><td class="yes">clean</td><td><code>`gofmt -l .` prints nothing</code></td></tr>
+<tr><td><strong>Self-check (the tool gates its own repo)</strong></td><td>17 declared, 17 extracted, 2 baselined, 0 errors, 0 warnings, 0 infos</td><td><code>`go run ./cmd/io-surface check --root .`</code></td></tr>
+<tr><td><strong>Radar</strong></td><td>17 sites, 1 info (<code>io-in-loop</code> in <code>internal/scaffold.Write</code>)</td><td><code>`go run ./cmd/io-surface lint --root .`</code></td></tr>
+<tr><td><strong>GitHub CI</strong></td><td>RED: 3 consecutive failures on master</td><td><code>`gh run list -R LarsArtmann/io-surface --limit 6`</code></td></tr>
+<tr><td><strong>CI failing step at HEAD</strong></td><td><code>test</code> job: <code>Inventory doc is fresh</code></td><td><code>`gh run view 47633598734`</code></td></tr>
+<tr><td><strong>Inventory drift</strong></td><td><code>cmd/io-surface.applyDoc</code> stored at <code>cmd/io-surface/commands.go:366</code>, fresh at :374</td><td><code>`render --doc docs/architecture/io-surface/INVENTORY.md --lint --check`</code></td></tr>
+<tr><td><strong>Pinned docs-gates battery</strong></td><td>FAIL freshness (2), audit-all (3), annotate (1), cadence; PASS routing</td><td><code>`go run github.com/Artmann-Technologies/docs-gates/cmd/docs-gates@v0.3.1 run .`</code></td></tr>
+<tr><td><strong>Open TODO rows</strong></td><td>20 open + 9 struck, unpurged</td><td><code>`grep -o &#x27;^| [0-9]*&#x27; TODO_LIST.md`</code></td></tr>
+<tr><td><strong>GitHub issues</strong></td><td>#2, #5, #6 OPEN; dnsblockd#57 OPEN</td><td><code>`nextd query --repo LarsArtmann/io-surface`</code></td></tr>
+<tr><td><strong>Unharvested section-f lines</strong></td><td>155 before dedupe: 12-06 (31), 11-30 (50), two off-canon 11-22 reports (74)</td><td><code>read in full, this session</code></td></tr>
+<tr><td><strong>Owner-gated rows</strong></td><td>13 of the 20 open rows wait on an owner or upstream action</td><td><code>TODO_LIST.md status column</code></td></tr>
+</tbody></table></div>
+        <div class="callout callout-warning"><strong>Tooling note.</strong> The system docs-gates binary (bfdefba) and the CI pin (v0.3.1) disagree on the same tree: 71 vs 3 unharvested items in audit-all. The pinned run is what CI enforces, so task 02 targets v0.3.1; task 27 files the divergence upstream and gates any pin bump on it.</div>
+
+        <h2 id="pareto"><span class="num">02</span>Pareto tiers</h2>
+        <p>Tier labels are the skill's vocabulary; the effort shares are the honest numbers for this backlog. Sorting rule inside the plan: tier, then importance (impact + customer value), then the smaller effort, with a prerequisite always ranked before the task that needs it.</p>
+        <div class="table-wrap"><table><thead><tr><th>Tier</th><th>Claim</th><th>Tasks</th><th>Effort</th><th>Share of effort</th><th>Cumulative</th><th>Why it moves the needle</th></tr></thead><tbody>
+<tr><td><span class="badge badge-critical">Tier 1</span></td><td>the 1% that unlocks 51%</td><td>3 &middot; 12 micro</td><td>114 min</td><td>6.3%</td><td><strong>6.3%</strong></td><td>Master is green and the open user-reported issue is closed. CI has been red for three pushes; every later verified claim depends on this.</td></tr>
+<tr><td><span class="badge badge-high">Tier 2</span></td><td>the next 4% that delivers 64%</td><td>2 &middot; 17 micro</td><td>170 min</td><td>9.4%</td><td><strong>15.7%</strong></td><td>Ship what is already finished: the schema v1.3 train (code-complete since 2026-11-22), the fix-naming detector messages and the #6 JSON-contract fix.</td></tr>
+<tr><td><span class="badge badge-medium">Tier 3</span></td><td>the 20% that reaches 80%</td><td>6 &middot; 38 micro</td><td>418 min</td><td>23.1%</td><td><strong>38.7%</strong></td><td>Real bug classes for real pilots: manifest-first refresh (richest pilot, retires a fork), constructor-returned clients, and an honest backlog.</td></tr>
+<tr><td><span class="badge badge-low">Tier 4</span></td><td>everything else</td><td>16 &middot; 109 micro</td><td>1110 min</td><td>61.3%</td><td><strong>100.0%</strong></td><td>Hardening, evidence, owner-gated chains, cross-repo work and ROADMAP spikes. Real but smaller; nothing above waits on them.</td></tr>
+</tbody></table></div>
+        <div class="card"><h4>Why these tiers</h4><p>6% of the effort restores what every other task depends on: a CI that can say green. 9% more hands customers three trains that are already built (schema v1.3 taxonomy freeze, fix-naming messages, the JSON contract fix). 23% more closes the two open bug reports that real pilots hit (#5 blocks the richest pilot and keeps a fork alive; #2 is a missed production bug class) and makes the backlog honest again.</p></div>
+
+        <h2 id="comprehensive"><span class="num">03</span>Comprehensive plan: 27 tasks of 30-100 minutes, all TODOs, sorted</h2>
+        <p>Effort is the sum of the micro-task estimates in section 04. <em>Needs</em> lists task numbers; an empty cell means the task can start today.</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Task</th><th>Tier</th><th>Impact / cust.</th><th>Effort</th><th>Micro</th><th>Needs</th><th>Covers</th><th>Done when</th></tr></thead><tbody>
+<tr><td><strong>01</strong></td><td>Inventory doc fresh again (CI step 1 of 2)</td><td><span class="badge badge-critical">1% &rarr; 51%</span></td><td>5 / 4</td><td>30 min</td><td>3</td><td>-</td><td>CI run 47633598734; 12-06 report b1, f1, f30</td><td><code>render --doc docs/architecture/io-surface/INVENTORY.md --lint --check</code> exits 0; dprint check clean on INVENTORY.md</td></tr>
+<tr><td><strong>02</strong></td><td>Docs-gates battery green under the CI pin (CI step 2 of 2)</td><td><span class="badge badge-critical">1% &rarr; 51%</span></td><td>5 / 4</td><td>48 min</td><td>5</td><td>-</td><td>CI run 47554499823 log; 11-30 f9, f36; 12-06 f7, f8; 11-22 f42</td><td>pinned battery <code>go run github.com/Artmann-Technologies/docs-gates/cmd/docs-gates@v0.3.1 run .</code> prints 5/5 PASS</td></tr>
+<tr><td><strong>03</strong></td><td>Push, watch CI to green, close GitHub #6</td><td><span class="badge badge-critical">1% &rarr; 51%</span></td><td>5 / 4</td><td>36 min</td><td>4</td><td>01, 02</td><td>#6; 12-06 f1-f3, f30, g1; 11-22 f1-f2</td><td><code>gh run list -R LarsArtmann/io-surface --limit 1</code> shows success on the pushed SHA; #6 closed or ticked</td></tr>
+<tr><td><strong>04</strong></td><td>Schema v1.3 docs sync (the taxonomy freeze is a documentation event)</td><td><span class="badge badge-high">4% &rarr; 64%</span></td><td>4 / 4</td><td>100 min</td><td>9</td><td>-</td><td>#135, #136 remainder; 11-22 f3-f13; 12-06 f24-f26; erraudit f1, f39; 11-30 f8, f13, f14</td><td>grep counts match the code (16 rules, 10 capability names, v1.3); <code>scripts/check-docs-pointers.sh</code> and <code>scripts/check-md-render.sh</code> exit 0</td></tr>
+<tr><td><strong>05</strong></td><td>Cut and ship v0.8.0</td><td><span class="badge badge-high">4% &rarr; 64%</span></td><td>5 / 5</td><td>70 min</td><td>8</td><td>03, 04</td><td>11-30 f1, f41, f42, g1; 11-22 f10, f31, f41-f43, f46, g2-g3</td><td>tag v0.8.0 on both remotes; <code>go list -m github.com/larsartmann/io-surface@v0.8.0</code> resolves; GitHub Release live</td></tr>
+<tr><td><strong>06</strong></td><td>GitHub #5: manifest-first <code>init --force</code> (implementation)</td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>4 / 5</td><td>90 min</td><td>8</td><td>-</td><td>#5; #27 upstream half; 11-22 f17; regen packet option A</td><td>fixture tests green: a blind site, a custom scope and inline claims survive <code>init --force</code>; <code>go test ./...</code> green</td></tr>
+<tr><td><strong>07</strong></td><td>GitHub #5: dnsblockd acceptance + close the loop</td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>4 / 5</td><td>54 min</td><td>5</td><td>06</td><td>#5; #27; dnsblockd#57; 11-22 f18</td><td>dnsblockd at 76a5445125e3 round-trips with 152 declared preserved and a location-only diff; #5 closed</td></tr>
+<tr><td><strong>08</strong></td><td>GitHub #2: flow-based <code>client-no-timeout</code></td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>4 / 5</td><td>88 min</td><td>8</td><td>05 (one train at a time)</td><td>#2; 12-06 f10</td><td>shape table fires on the two unbounded shapes only; goldens content-verified; #2 closed</td></tr>
+<tr><td><strong>09</strong></td><td>Harvest + adjudicate the 12-06 and 11-30 section-f lists (81 lines)</td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>3 / 2</td><td>78 min</td><td>7</td><td>-</td><td>12-06 f1-f31; 11-30 f1-f50</td><td>both reports annotated inline; pinned battery green</td></tr>
+<tr><td><strong>10</strong></td><td>Purge + re-frame the TODO ledger</td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>3 / 1</td><td>30 min</td><td>3</td><td>-</td><td>#133, #135, #136, #167, #27 evidence; 9 struck rows; 11-22 f9, f39; 11-30 f40</td><td>no struck row left in TODO_LIST.md; every CHANGELOG purge bullet carries the full task text</td></tr>
+<tr><td><strong>11</strong></td><td>Harvest the two off-canon 11-22 reports (74 lines)</td><td><span class="badge badge-medium">20% &rarr; 80%</span></td><td>3 / 1</td><td>78 min</td><td>7</td><td>09 (same ritual, warm)</td><td>erraudit report f1-f40; errorfamily report f1-f34</td><td>both reports carry <code>## f)</code> + inline verdicts; pinned battery green</td></tr>
+<tr><td><strong>12</strong></td><td>Owner decision batch (24 open calls, one sitting)</td><td><span class="badge badge-low">rest</span></td><td>4 / 1</td><td>70 min</td><td>7</td><td>-</td><td>12-06 f12-f15, f17, g1-g2; 11-30 f21, f24, g1-g3; 11-22 g1-g3, f49; erraudit + errorfamily g</td><td>every decision has a dated verdict in its TODO row evidence</td></tr>
+<tr><td><strong>13</strong></td><td>Constraint-report hardening (the #6 follow-ups)</td><td><span class="badge badge-low">rest</span></td><td>3 / 3</td><td>80 min</td><td>8</td><td>03, 12</td><td>12-06 f4-f8, f27-f29, e1-e6; erraudit f12</td><td><code>go test ./internal/check ./internal/emit ./cmd/io-surface</code> green with the new unit test + golden</td></tr>
+<tr><td><strong>14</strong></td><td>Section 7 FP re-samples: stat-then-open + io-in-loop (N=30 each)</td><td><span class="badge badge-low">rest</span></td><td>3 / 3</td><td>90 min</td><td>9</td><td>-</td><td>#172 input; 11-30 f16, f17; 11-22 f16</td><td>two adjudicated worksheets in docs/evidence/; ledger rows dated</td></tr>
+<tr><td><strong>15</strong></td><td>Detector message + test debt (11-30 train)</td><td><span class="badge badge-low">rest</span></td><td>3 / 2</td><td>72 min</td><td>7</td><td>03</td><td>11-30 f2-f5, f7, f19, f22, f23, f26, f36-f38; review b4, b5, b16, b18, b19</td><td><code>go test ./internal/extract</code> covers all three <code>statThenAdvice</code> branches + the builder pin</td></tr>
+<tr><td><strong>16</strong></td><td>Cross-repo follow-through</td><td><span class="badge badge-low">rest</span></td><td>3 / 2</td><td>78 min</td><td>8</td><td>05, 07, 12</td><td>#180; 11-22 f33-f35, f38; 11-30 f5, f11-f13, f24, f47-f49; #63, #166</td><td>BuildFlow go.mod names the current io-surface; their gate loop green</td></tr>
+<tr><td><strong>17</strong></td><td>Forgejo unblock chain (owner token first)</td><td><span class="badge badge-low">rest</span></td><td>3 / 2</td><td>96 min</td><td>9</td><td>12 (token)</td><td>#40, #41, #42, #155, #142; unblock packets</td><td>Forgejo workflow run green; marker commit synced in 10 min or less</td></tr>
+<tr><td><strong>18</strong></td><td>ROADMAP consumer-output spikes (verdicts, not features)</td><td><span class="badge badge-low">rest</span></td><td>2 / 3</td><td>96 min</td><td>8</td><td>-</td><td>ROADMAP Themes 1-3; FEATURES planned rows</td><td>ROADMAP carries one dated verdict per spike</td></tr>
+<tr><td><strong>19</strong></td><td>Errorfamily / erraudit remainder (code hygiene)</td><td><span class="badge badge-low">rest</span></td><td>3 / 1</td><td>100 min</td><td>10</td><td>11 (rows merged)</td><td>erraudit report f1-f14, f18, f19, f30, f38; errorfamily report f4-f6, f14, f18, f20-f25, f30, f32</td><td>erraudit re-measure at 11 or fewer; goldens byte-identical; tests green</td></tr>
+<tr><td><strong>20</strong></td><td>Promotion routing + carve-outs (#172)</td><td><span class="badge badge-low">rest</span></td><td>2 / 2</td><td>40 min</td><td>4</td><td>12, 14</td><td>#172; 11-22 f15, f34, f47; 11-30 f50</td><td>decision doc + (if any rule qualifies) one registry edit site</td></tr>
+<tr><td><strong>21</strong></td><td>CI + evidence hygiene</td><td><span class="badge badge-low">rest</span></td><td>2 / 2</td><td>60 min</td><td>6</td><td>12 (#184 call)</td><td>#184; 12-06 e7; 11-22 f25, f44, f45; erraudit f25; errorfamily f17</td><td><code>absorb --check</code> reports 0 drift; <code>nix build .#io-surface</code> succeeds; #184 applied</td></tr>
+<tr><td><strong>22</strong></td><td>Post-release fleetscan re-baseline</td><td><span class="badge badge-low">rest</span></td><td>2 / 2</td><td>58 min</td><td>6</td><td>05, 14</td><td>11-30 f20, f46; 11-22 f36, f37, f47</td><td>a fresh <code>docs/evidence/fleetscan-*.json</code> + a refreshed section 9 ledger</td></tr>
+<tr><td><strong>23</strong></td><td>Extraction ceiling + v1.3 train hygiene</td><td><span class="badge badge-low">rest</span></td><td>2 / 2</td><td>60 min</td><td>6</td><td>04</td><td>ROADMAP Themes 1, 3; FEATURES planned; 11-22 f11, f13; erraudit f40</td><td>fixture e2e fires <code>runtime-power-direct</code>; decision records written</td></tr>
+<tr><td><strong>24</strong></td><td>Post-fix health re-score (#185)</td><td><span class="badge badge-low">rest</span></td><td>2 / 1</td><td>30 min</td><td>3</td><td>03</td><td>#185; 11-22 f40; 11-30 f18</td><td>#185 struck with both scores</td></tr>
+<tr><td><strong>25</strong></td><td>Pilot follow-ups + final wrap</td><td><span class="badge badge-low">rest</span></td><td>2 / 1</td><td>40 min</td><td>4</td><td>07, 12, all</td><td>11-30 f11; ROADMAP Theme 1; FEATURES demand-gated rows</td><td>final self-gate + pinned battery green; execution status report written</td></tr>
+<tr><td><strong>26</strong></td><td>Repo + doc hygiene sweep</td><td><span class="badge badge-low">rest</span></td><td>2 / 1</td><td>60 min</td><td>6</td><td>09, 11, 19</td><td>erraudit f20-f22, f28, f33, f34; errorfamily f15, f16, f27, f29; 11-22 f48, f50; 11-30 f5</td><td>status index complete; the lint summary shows the ownership-drop count</td></tr>
+<tr><td><strong>27</strong></td><td>Upstream filings (verify-before-filing + github-voice)</td><td><span class="badge badge-low">rest</span></td><td>2 / 1</td><td>80 min</td><td>8</td><td>12 (publish orders)</td><td>#50, #63; 11-22 f14, f38, f49; erraudit f3; errorfamily f7; new docs-gates finding</td><td>issues filed with re-verified citations; AGENTS sharp edge annotated</td></tr>
+</tbody></table></div>
+        <div class="callout callout-solution"><strong>Execution order.</strong> 01 &rarr; 02 &rarr; 03 first. 12 (owner decisions) can run in parallel from minute one: it is the owner's time, and nine later tasks wait on it. 04 &rarr; 05 before 08 (one release train at a time). 06 &rarr; 07. 09 before 11. 14 before 20. 25 closes the plan.</div>
+
+        <h2 id="fine"><span class="num">04</span>Fine plan: 176 micro-tasks of at most 12 minutes, sorted by execution order</h2>
+        <p>The skill's fine-plan cap is 150 micro-tasks. This backlog is 1812 minutes; at 12 minutes or less per task it cannot fit 150 without dropping scope the owner asked to include, so the cap is exceeded by 26 and every task still respects the 12-minute bound.</p>
+
+        <h3 id="task-01">01 Inventory doc fresh again (CI step 1 of 2) <span class="badge badge-critical">1% &rarr; 51%</span> <span class="badge badge-low">30 min &middot; 3 micro</span></h3>
+        <p><strong>Done when:</strong> <code>render --doc docs/architecture/io-surface/INVENTORY.md --lint --check</code> exits 0; dprint check clean on INVENTORY.md &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> CI run 47633598734; 12-06 report b1, f1, f30</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>01.1</td><td>Collision check (<code>pgrep -af "crush -y"</code>, <code>git status</code>), then <code>go run ./cmd/io-surface render --root . --doc docs/architecture/io-surface/INVENTORY.md --lint</code>; read the diff: location-only (<code>applyDoc</code> moves from <code>cmd/io-surface/commands.go:366</code> to :374).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>CI run 47633598734; 12-06 b1</td></tr>
+<tr><td>01.2</td><td>Same command with <code>--check</code> exits 0 (flag parity: the doc was embedded with <code>--lint</code>); <code>dprint check</code> on INVENTORY.md (CI step <code>Inventory survives dprint</code>).</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>CI steps: .github/workflows/ci.yml:74-82</td></tr>
+<tr><td>01.3</td><td><code>scripts/self-gate.sh</code> through the inventory-doc stage; record the per-stage results (docs-gates is expected red until task 02).</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>12-06 f1, f30</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-02">02 Docs-gates battery green under the CI pin (CI step 2 of 2) <span class="badge badge-critical">1% &rarr; 51%</span> <span class="badge badge-low">48 min &middot; 5 micro</span></h3>
+        <p><strong>Done when:</strong> pinned battery <code>go run github.com/Artmann-Technologies/docs-gates/cmd/docs-gates@v0.3.1 run .</code> prints 5/5 PASS &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> CI run 47554499823 log; 11-30 f9, f36; 12-06 f7, f8; 11-22 f42</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>02.1</td><td>Harvest the 3 pinned-gate items with at least two rare tokens each (pre-flight first): TODO rows for 11-30 f36 (<code>ErrConcurrentModification</code> read-func seam test, <code>applyDoc</code> seam test) and 12-06 f7 (<code>buildReport</code> extraction); a ROADMAP line for 12-06 f8 (<code>LoadOptions.SkipConstraints</code>).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>CI run 47554499823; pinned battery</td></tr>
+<tr><td>02.2</td><td><code>docs/evidence/README.md</code>: restore the spaces around inline code at :93 and :95 (the annotate finding) and repair the mangled fp-sample splice at :99.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>11-30 f9; annotate gate</td></tr>
+<tr><td>02.3</td><td>Cadence ritual A, the two 2026-11-11 reports: <code>docs-gates rows --strict</code> and <code>--bare</code> (gate BEFORE the move), strike or route leftover rows, prepend <code>&gt; **Live remainder:**</code> banners, <code>git mv</code> to <code>docs/status/archived/</code>.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f42; cadence gate</td></tr>
+<tr><td>02.4</td><td>Cadence ritual B, the three 2026-11-15 reports, same sequence, one report at a time; update the <code>docs/status/README.md</code> index rows for the moves.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>cadence gate: oldest 25 d over 21</td></tr>
+<tr><td>02.5</td><td>Pinned battery re-run; record the verdict matrix in the working notes.</td><td>4</td><td><span class="badge badge-fixed">verify</span></td><td>CI pin: .github/workflows/ci.yml:131</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-03">03 Push, watch CI to green, close GitHub #6 <span class="badge badge-critical">1% &rarr; 51%</span> <span class="badge badge-low">36 min &middot; 4 micro</span></h3>
+        <p><strong>Done when:</strong> <code>gh run list -R LarsArtmann/io-surface --limit 1</code> shows success on the pushed SHA; #6 closed or ticked &nbsp;|&nbsp; <strong>Needs:</strong> 01, 02 &nbsp;|&nbsp; <strong>Covers:</strong> #6; 12-06 f1-f3, f30, g1; 11-22 f1-f2</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>03.1</td><td>Full <code>scripts/self-gate.sh</code> exits 0; fix whatever it names before pushing (it prints what, why, fix).</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>12-06 f1, f30</td></tr>
+<tr><td>03.2</td><td>Daemon commits (or commit per the repo policy), <code>git status</code> clean, push <code>origin</code> and <code>github</code>, then <code>gh run list -R LarsArtmann/io-surface --limit 3</code>.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>12-06 f3; AGENTS remotes</td></tr>
+<tr><td>03.3</td><td>Watch the run to green (<code>gh run watch</code>); record the green run ID in the 12-06 report's Live-remainder banner (annotation, never a rewrite).</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>12-06 f3, f30</td></tr>
+<tr><td>03.4</td><td>#6 close-out: owner call (close vs the manual-review box); post the fix summary + real-binary repro (github-voice); close or tick; mark done in the nextd queue if the item was claimed.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>#6; 12-06 f2, g1</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-04">04 Schema v1.3 docs sync (the taxonomy freeze is a documentation event) <span class="badge badge-high">4% &rarr; 64%</span> <span class="badge badge-low">100 min &middot; 9 micro</span></h3>
+        <p><strong>Done when:</strong> grep counts match the code (16 rules, 10 capability names, v1.3); <code>scripts/check-docs-pointers.sh</code> and <code>scripts/check-md-render.sh</code> exit 0 &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> #135, #136 remainder; 11-22 f3-f13; 12-06 f24-f26; erraudit f1, f39; 11-30 f8, f13, f14</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>04.1</td><td>Version stamp: the scaffold writes no <code>version:</code> line today (<code>internal/scaffold/schema.cue:40</code> is optional); decide whether new scaffolds stamp <code>io-surface/v1.3</code>, implement + test if yes, else record absent-by-design.</td><td>8</td><td><span class="badge badge-critical">decision</span></td><td>11-22 f3, b2</td></tr>
+<tr><td>04.2</td><td>CHANGELOG <code>[Unreleased]</code>: Added (runtime-power capabilities at package level; <code>claims.ownership</code> + <code>helper</code>; <code>runtime-power-direct</code>), Changed (shadow-capability never fires on runtime-power caps; 16-rule count; changed error-message prefixes).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f4; erraudit f1</td></tr>
+<tr><td>04.3</td><td>README: v1.3 paragraph; the <code>closer-missing</code> card gains the FP mapping (cache store to caller, pool or session to caller, pool hand-off to helper) and the helper-match known-FP class; ownership drops leave no SARIF trace by design.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f5, f12, f13</td></tr>
+<tr><td>04.4</td><td><code>docs/DOMAIN_LANGUAGE.md</code>: 15 to 16 gate rules + <code>runtime-power-direct</code>; Claims row gains ownership and helper; Capabilities row = closed ten, package level.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f6; 12-06 f24</td></tr>
+<tr><td>04.5</td><td><code>AGENTS.md</code>: <code>internal/check</code> row 14 to 16 rules; <code>Schema is v1.2</code> to v1.3; closed-ten capability invariant; self-hosting section gains the edit, <code>init --force</code>, gate ordering.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f7; 12-06 f24, f25</td></tr>
+<tr><td>04.6</td><td><code>FEATURES.md</code> sweep: stamp line, <code>version</code> row (still says 0.5.1), 16-rule model, v1.3 rows, family-coverage note (third-party seams are teachable via tables).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>review b16; 11-30 f13</td></tr>
+<tr><td>04.7</td><td><code>ROADMAP.md</code>: Q5 and Q6 read code-complete, unreleased; add the <code>LoadOptions.SkipConstraints</code> and per-site error-coding lines; prune the landed Theme 4 landing sequence.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>12-06 f8; erraudit f40</td></tr>
+<tr><td>04.8</td><td><code>AGENTS.md</code> testing patterns + Commands block: json/v2 untagged-nested-field decode lesson; third-party teaching ritual example; detector messages name go-atomic-write for writes, never reads; the erraudit line.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>12-06 f26; review b17; 11-30 f8; erraudit f39</td></tr>
+<tr><td>04.9</td><td>Recount gate: every number re-derived by grep (16 rules <code>internal/check/check.go:41-60</code>, 10 capability names <code>internal/scaffold/schema.cue:127</code>); <code>scripts/check-docs-pointers.sh</code> + <code>scripts/check-md-render.sh</code> exit 0.</td><td>10</td><td><span class="badge badge-fixed">verify</span></td><td>integrity rule</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-05">05 Cut and ship v0.8.0 <span class="badge badge-high">4% &rarr; 64%</span> <span class="badge badge-low">70 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> tag v0.8.0 on both remotes; <code>go list -m github.com/larsartmann/io-surface@v0.8.0</code> resolves; GitHub Release live &nbsp;|&nbsp; <strong>Needs:</strong> 03, 04 &nbsp;|&nbsp; <strong>Covers:</strong> 11-30 f1, f41, f42, g1; 11-22 f10, f31, f41-f43, f46, g2-g3</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>05.1</td><td>Owner call: version 0.8.0 vs 0.7.1; confirm <code>caller</code> drops <code>closer-missing</code> unconditionally (11-22 g2); confirm no concurrent train is mid-flight (<code>git log --since=2h --name-only</code>).</td><td>6</td><td><span class="badge badge-critical">decision</span></td><td>11-30 f1, g1; 11-22 f10, g2</td></tr>
+<tr><td>05.2</td><td>Bump <code>const version</code> (<code>cmd/io-surface/main.go:22</code>), README status lines, CHANGELOG cut; prune the <code>Nothing yet.</code> placeholders.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>release-protocol step 1; 11-30 f41, f42</td></tr>
+<tr><td>05.3</td><td><code>go test ./cmd/io-surface -run TestGolden -update</code>; content-verify: the version string only (grep the expected text; never trust line counts).</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>11-30 d1 lesson</td></tr>
+<tr><td>05.4</td><td><code>init --force</code> freshness check, <code>scripts/self-gate.sh</code> exits 0, daemon commit, <code>git status</code> clean.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>release-protocol step 2</td></tr>
+<tr><td>05.5</td><td>Push both remotes; CI green on THAT commit (checkpoint rule: no next train before tag + proxy + release are verified).</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>release-protocol steps 3-4; 11-22 e3</td></tr>
+<tr><td>05.6</td><td>Annotated tag <code>v0.8.0</code> to both remotes; proxy check <code>go list -m github.com/larsartmann/io-surface@v0.8.0</code>.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>release-protocol steps 5-6</td></tr>
+<tr><td>05.7</td><td>GitHub Release (curated notes in <code>docs/drafts/v0.8.0-release-notes.md</code>); <code>go run github.com/larsartmann/io-surface/cmd/io-surface@v0.8.0 version</code>; strike the release rows.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>release-protocol step 7</td></tr>
+<tr><td>05.8</td><td>Post-release tail: go-finding v1.16.0 release workflow run green + sub-module CHANGELOG links; pkg.go.dev index check (crawler lag is normal).</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>11-22 f31, f43, f46</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-06">06 GitHub #5: manifest-first <code>init --force</code> (implementation) <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">90 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> fixture tests green: a blind site, a custom scope and inline claims survive <code>init --force</code>; <code>go test ./...</code> green &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> #5; #27 upstream half; 11-22 f17; regen packet option A</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>06.1</td><td>Read the regen packet, <code>runInit</code> (<code>cmd/io-surface/commands.go:199</code>), <code>scaffold.Write</code> and <code>factsCUE</code> (<code>internal/scaffold/scaffold.go:59</code>, <code>:90</code>); write the issue's four acceptance boxes as failing tests first.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#5; #27</td></tr>
+<tr><td>06.2</td><td>Data model first: the seed type in <code>internal/scaffold</code> (existing manifest to per-site seed: keep family, extractable, claims; refresh location + <code>facts.call</code>); name it for the domain.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#5 ask 1</td></tr>
+<tr><td>06.3</td><td>Wire: <code>init --force</code> loads the existing manifest (<code>manifest.Load</code>, <code>internal/manifest/manifest.go:256</code>) and hands the seed to the writer; the non-force path is unchanged.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#5</td></tr>
+<tr><td>06.4</td><td>Merge rule A: an extracted site refreshes <code>location</code> and <code>facts.call</code> and keeps every other declared field.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#5 ask 1</td></tr>
+<tr><td>06.5</td><td>Merge rule B: a declared site with nothing extracted stays as declared, blind-marked or not.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#5 ask 2</td></tr>
+<tr><td>06.6</td><td><code>scope:</code> and <code>enforcement:</code> are not written when another file in the package declares one.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#5 ask 3</td></tr>
+<tr><td>06.7</td><td>Invariants pinned: <code>claims.cue</code>, <code>baseline.cue</code>, <code>schema.cue</code> untouched on the seed path (extend the plant tests); <code>TestWrite_ForceRefreshesFactsOnly</code> green.</td><td>10</td><td><span class="badge badge-fixed">verify</span></td><td>#5 ask 4; AGENTS self-hosting</td></tr>
+<tr><td>06.8</td><td>Fixture tests: a blind site, a custom <code>scope</code> and inline claims survive a forced refresh; gofmt; <code>go test ./...</code>.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>#5 To verify</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-07">07 GitHub #5: dnsblockd acceptance + close the loop <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">54 min &middot; 5 micro</span></h3>
+        <p><strong>Done when:</strong> dnsblockd at 76a5445125e3 round-trips with 152 declared preserved and a location-only diff; #5 closed &nbsp;|&nbsp; <strong>Needs:</strong> 06 &nbsp;|&nbsp; <strong>Covers:</strong> #5; #27; dnsblockd#57; 11-22 f18</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>07.1</td><td>Round-trip on a <code>git archive HEAD</code> copy of dnsblockd at <code>76a5445125e3</code>: baseline <code>check</code>, <code>init --force</code>, <code>check</code> exits 0 with 152 declared preserved.</td><td>10</td><td><span class="badge badge-fixed">verify</span></td><td>#5 To verify</td></tr>
+<tr><td>07.2</td><td><code>git diff</code> is location-only; <code>cue vet</code> exits 0 (the issue's before and after table).</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>#5 repro table</td></tr>
+<tr><td>07.3</td><td>CHANGELOG Fixed + README <code>init --force</code> paragraph (seed semantics); self-gate; commit; push; CI green.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>0738352 precedent</td></tr>
+<tr><td>07.4</td><td>Comment on #5 with the evidence (github-voice) and close; flip #27 from BLOCKED (upstream) to TODO; comment the carrying version on dnsblockd#57.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#5; #27; dnsblockd#57</td></tr>
+<tr><td>07.5</td><td>dnsblockd side (cross-repo): Nix-check flip + retire <code>tools/io-extract</code>; close #27 and dnsblockd#57.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#27 remainder; dnsblockd#57</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-08">08 GitHub #2: flow-based <code>client-no-timeout</code> <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">88 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> shape table fires on the two unbounded shapes only; goldens content-verified; #2 closed &nbsp;|&nbsp; <strong>Needs:</strong> 05 (one train at a time) &nbsp;|&nbsp; <strong>Covers:</strong> #2; 12-06 f10</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>08.1</td><td>Fixture first: port the issue's four-function table into <code>testdata/detectors</code>.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#2 repro table</td></tr>
+<tr><td>08.2</td><td>Design note: intra-function flow rule = ident origin (composite literal or constructor table), <code>.Timeout</code> assignments, reaching request calls; straight-line only (loops and recursion never fire).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#2 ask</td></tr>
+<tr><td>08.3</td><td><code>clientConstructors</code> table (<code>oauth2.NewClient</code> and friends) + origin tracking in <code>internal/extract/detectors_fn.go</code>; the literal rule stays as the cheap tier (<code>:18</code>).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#2 ask</td></tr>
+<tr><td>08.4</td><td>Detection: a client reaches <code>.Do</code>, <code>.Get</code>, <code>.Post</code> or <code>.RoundTrip</code> without a <code>Timeout</code> assignment on the path.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#2 ask</td></tr>
+<tr><td>08.5</td><td>Shape-table test: fires on the two unbounded shapes only; silent on the two timeout-bearing shapes; token tier still excluded.</td><td>10</td><td><span class="badge badge-fixed">verify</span></td><td>#2 repro table</td></tr>
+<tr><td>08.6</td><td>Goldens <code>TestGolden -update</code>; content-verify the diff lines.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>11-30 d1</td></tr>
+<tr><td>08.7</td><td>Fleet sanity: lint three oauth2-using repos; triage five new hits by hand; record the FP class.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>#2 (crm shape)</td></tr>
+<tr><td>08.8</td><td>Docs: README rule card (flow tier), <code>tables.go</code> comment, CHANGELOG Fixed, AGENTS detection-rules line; comment + close #2.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#2</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-09">09 Harvest + adjudicate the 12-06 and 11-30 section-f lists (81 lines) <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">78 min &middot; 7 micro</span></h3>
+        <p><strong>Done when:</strong> both reports annotated inline; pinned battery green &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> 12-06 f1-f31; 11-30 f1-f50</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>09.1</td><td>Set-up: next free TODO ID, <code>emit-keys</code> on both reports, verdict template (done at, open to row, owner to decision queue).</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>docs-health HARVEST</td></tr>
+<tr><td>09.2</td><td>Adjudicate 12-06 f1-f16 against the code and this plan's errata.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>12-06 f</td></tr>
+<tr><td>09.3</td><td>Adjudicate 12-06 f17-f31.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>12-06 f</td></tr>
+<tr><td>09.4</td><td>Adjudicate 11-30 f1-f25.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-30 f</td></tr>
+<tr><td>09.5</td><td>Adjudicate 11-30 f26-f50 (items 27-35 are row citations, not new rows).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-30 f</td></tr>
+<tr><td>09.6</td><td>Write the surviving rows: bounded to TODO_LIST (terse; evidence <code>file:line</code> + report), vague to the ROADMAP pool; dedupe against existing rows.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>docs-health HARVEST rule 4</td></tr>
+<tr><td>09.7</td><td>Annotate both reports inline (<code>go run</code> the docs-health writer, <code>status-items</code>: dry-run, verify, write); pinned battery green; no <code>~~</code> fragment on an open TODO row.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>12-06 f31; AGENTS purge trap</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-10">10 Purge + re-frame the TODO ledger <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">30 min &middot; 3 micro</span></h3>
+        <p><strong>Done when:</strong> no struck row left in TODO_LIST.md; every CHANGELOG purge bullet carries the full task text &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> #133, #135, #136, #167, #27 evidence; 9 struck rows; 11-22 f9, f39; 11-30 f40</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>10.1</td><td>Strike #133 (go-finding v1.16.0 run propertyBag, go-finding#53 closed 2026-11-23, consumed in v0.7.0) with the residual routed to the BuildFlow-bump row; strike #135 + #136 with the successor row <code>Ship schema v1.3</code> (tasks 04-05).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#133, #135, #136; 11-22 f9</td></tr>
+<tr><td>10.2</td><td><code>docs-gates purge . --apply</code>; verify every CHANGELOG bullet carries the FULL task text (the 2026-11-21 fragment-only purge-eat class).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-22 f39; 11-30 f40</td></tr>
+<tr><td>10.3</td><td>Re-frame evidence: #167 (untracked + gitignored; remaining action = trash the local copy), #27 (unblocks via Issue #5); battery green.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#167, #27</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-11">11 Harvest the two off-canon 11-22 reports (74 lines) <span class="badge badge-medium">20% &rarr; 80%</span> <span class="badge badge-low">78 min &middot; 7 micro</span></h3>
+        <p><strong>Done when:</strong> both reports carry <code>## f)</code> + inline verdicts; pinned battery green &nbsp;|&nbsp; <strong>Needs:</strong> 09 (same ritual, warm) &nbsp;|&nbsp; <strong>Covers:</strong> erraudit report f1-f40; errorfamily report f1-f34</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>11.1</td><td>Rename the off-canon section-f heading to <code>## f)</code> in both 11-22 reports (the items become visible; expect freshness red until 11.6).</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>AGENTS canon; docs-gates#9</td></tr>
+<tr><td>11.2</td><td>Adjudicate the 15:19 report f1-f20.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit report f</td></tr>
+<tr><td>11.3</td><td>Adjudicate the 15:19 report f21-f40.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit report f</td></tr>
+<tr><td>11.4</td><td>Adjudicate the 16:27 report f1-f17 (dedupe against the morning list).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>errorfamily report f</td></tr>
+<tr><td>11.5</td><td>Adjudicate the 16:27 report f18-f34.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>errorfamily report f</td></tr>
+<tr><td>11.6</td><td>Route: code rows to TODO (merged with task 19), owner questions to task 12, long-term items to ROADMAP.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>docs-health HARVEST rule 4</td></tr>
+<tr><td>11.7</td><td>Annotate both inline with verdicts; battery green; archive-eligibility (<code>rows --strict</code> + <code>--bare</code>), archive when clean.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>cadence ritual</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-12">12 Owner decision batch (24 open calls, one sitting) <span class="badge badge-low">rest</span> <span class="badge badge-low">70 min &middot; 7 micro</span></h3>
+        <p><strong>Done when:</strong> every decision has a dated verdict in its TODO row evidence &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> 12-06 f12-f15, f17, g1-g2; 11-30 f21, f24, g1-g3; 11-22 g1-g3, f49; erraudit + errorfamily g</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>12.1</td><td>A: close #6 vs the manual-review box; v0.8.0 version + <code>caller</code> semantics; audit asymmetry for constraint failures; erraudit CI posture.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>12-06 g1-g2; erraudit g1</td></tr>
+<tr><td>12.2</td><td>B: <code>Rejection</code> family for <code>gate.findings</code>; errorfamily depth (codes only vs What/Why/Fix); #182 tripwire WARN vs FAIL; #184 consumer-or-drop.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>errorfamily g2-g3; #182; #184</td></tr>
+<tr><td>12.3</td><td>C: #167 trash the local copy; #180 daemon-commit intent; audit the 64 audit-all verdicts or trust the gate; release cadence; read-face sibling in go-atomic-write.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>#167; #180; 11-30 g1, g3</td></tr>
+<tr><td>12.4</td><td>D: read-shaped stat-then-open exact idiom; keep-or-revert the 13-WriteString <code>CUE()</code> builder; codes registry doc; #63 nudge convention; pilot ripple sweeps; brittle-filter lesson in AGENTS.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>11-30 f21, g2; erraudit f15, f28; errorfamily f29</td></tr>
+<tr><td>12.5</td><td>Apply #182: <code>scripts/self-gate.sh</code> tripwire severity + probe the stale-entry-point path.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#182; 11-22 f26</td></tr>
+<tr><td>12.6</td><td>Apply #167: <code>trash portfolio-io-insights.html</code> + evidence bullet update; strike the decided rows.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#167</td></tr>
+<tr><td>12.7</td><td>Owner console: #174 Renovate App install + first pin PR check; #143 home-manager input bump + system switch, then <code>buildflow doctor</code> clean.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#174; #143</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-13">13 Constraint-report hardening (the #6 follow-ups) <span class="badge badge-low">rest</span> <span class="badge badge-low">80 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> <code>go test ./internal/check ./internal/emit ./cmd/io-surface</code> green with the new unit test + golden &nbsp;|&nbsp; <strong>Needs:</strong> 03, 12 &nbsp;|&nbsp; <strong>Covers:</strong> 12-06 f4-f8, f27-f29, e1-e6; erraudit f12</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>13.1</td><td><code>emit.anchorFor</code> (<code>internal/emit/emit.go:136</code>): constraint-violation <code>manifest-validation</code> findings anchor at <code>claims.cue</code>; a SARIF test asserts the URI.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>12-06 f4, e1</td></tr>
+<tr><td>13.2</td><td>Audit asymmetry: default = document fail-always in <code>docs/check-semantics.md</code> (a broken manifest is not a gate outcome); the owner may flip it in task 12.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>12-06 f5, e3, g2</td></tr>
+<tr><td>13.3</td><td><code>stats.declared</code> honest when the manifest did not decode (omit, or -1 + a doc note); JSON test.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>12-06 f6, e2</td></tr>
+<tr><td>13.4</td><td>Extract <code>buildReport(root, flags, m)</code> from <code>runCheck</code> (<code>cmd/io-surface/commands.go:111</code>); the three report sources read as one list; e2e green.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>12-06 f7, e4</td></tr>
+<tr><td>13.5</td><td><code>check.ConstraintReport</code> (<code>internal/check/check.go:182</code>) unit test in <code>internal/check</code>.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>12-06 f27</td></tr>
+<tr><td>13.6</td><td>Text golden for the constraint report (<code>cmd/io-surface/testdata/check-constraint-text.golden</code>).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>12-06 f28</td></tr>
+<tr><td>13.7</td><td><code>ConstraintError</code> (<code>internal/manifest/errors.go:28</code>) wrap round-trip row (<code>fmt.Errorf</code> with <code>%w</code>, then <code>errors.As</code>; <code>errors.Is(ErrConstraints)</code>); the doc comment names its consumers.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>12-06 f29, e5</td></tr>
+<tr><td>13.8</td><td><code>LoadOptions.SkipConstraints</code>: implement with a test only if <code>render</code> on a violating manifest has a consumer, else a ROADMAP line; facts refresh + self-gate.</td><td>12</td><td><span class="badge badge-critical">decision</span></td><td>12-06 f8, e6</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-14">14 Section 7 FP re-samples: stat-then-open + io-in-loop (N=30 each) <span class="badge badge-low">rest</span> <span class="badge badge-low">90 min &middot; 9 micro</span></h3>
+        <p><strong>Done when:</strong> two adjudicated worksheets in docs/evidence/; ledger rows dated &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> #172 input; 11-30 f16, f17; 11-22 f16</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>14.1</td><td>Draw: <code>scripts/fp-sample.sh</code> stat-then-open N=30 from the newest fleetscan aggregate.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>11-30 f16</td></tr>
+<tr><td>14.2</td><td>Adjudicate stat-then-open sites 1-11 (read each flagged location in its repo).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.3</td><td>Adjudicate stat-then-open sites 12-22.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.4</td><td>Adjudicate stat-then-open sites 23-30; compute the verified / FP rate.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.5</td><td>Draw: io-in-loop N=30.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>11-30 f17</td></tr>
+<tr><td>14.6</td><td>Adjudicate io-in-loop sites 1-11.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.7</td><td>Adjudicate io-in-loop sites 12-22.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.8</td><td>Adjudicate io-in-loop sites 23-30; compute the rate.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+<tr><td>14.9</td><td>Both worksheets to <code>docs/evidence/</code> + provenance rows in the evidence README (never /tmp).</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>evidence README contract</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-15">15 Detector message + test debt (11-30 train) <span class="badge badge-low">rest</span> <span class="badge badge-low">72 min &middot; 7 micro</span></h3>
+        <p><strong>Done when:</strong> <code>go test ./internal/extract</code> covers all three <code>statThenAdvice</code> branches + the builder pin &nbsp;|&nbsp; <strong>Needs:</strong> 03 &nbsp;|&nbsp; <strong>Covers:</strong> 11-30 f2-f5, f7, f19, f22, f23, f26, f36-f38; review b4, b5, b16, b18, b19</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>15.1</td><td>OpenFile-creating stat-then-open fixture + goldens (the third <code>statThenAdvice</code> branch, <code>internal/extract/detectors_fn.go:116</code>).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f2</td></tr>
+<tr><td>15.2</td><td>An <code>os.Open</code> read-shape stat-pair fixture exists (add if missing); goldens content-verified.</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>11-30 f7</td></tr>
+<tr><td>15.3</td><td>Registry-level unit test: the <code>write-non-atomic</code> Message builder (<code>internal/extract/detectors.go:141</code>) names go-atomic-write.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f3</td></tr>
+<tr><td>15.4</td><td>Name go-atomic-write in the write-non-atomic SARIF <code>Description</code>; verify the Description to ruleDescription parity test pins it.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f4, f19</td></tr>
+<tr><td>15.5</td><td>err-dropped fixture for <code>atomicwrite.WriteIfChanged</code> (review b18).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>review b18</td></tr>
+<tr><td>15.6</td><td>README rule-table lead cell; sweep the four no-cure rules (client-no-timeout, closer-missing, io-in-loop, tiny-buffer) and document that none has a first-party cure; confirm <code>docs/check-semantics.md</code> needs no touch.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-30 f22, f23, f26</td></tr>
+<tr><td>15.7</td><td>Review b4 + b5: <code>ErrConcurrentModification</code> branch test (read-func seam, <code>AppendBaseline</code>) + <code>applyDoc</code> seam test; b19: the scaffold.go comment on why <code>WriteIfChanged</code> is rejected.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-30 f36-f38</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-16">16 Cross-repo follow-through <span class="badge badge-low">rest</span> <span class="badge badge-low">78 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> BuildFlow go.mod names the current io-surface; their gate loop green &nbsp;|&nbsp; <strong>Needs:</strong> 05, 07, 12 &nbsp;|&nbsp; <strong>Covers:</strong> #180; 11-22 f33-f35, f38; 11-30 f5, f11-f13, f24, f47-f49; #63, #166</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>16.1</td><td>BuildFlow: bump io-surface v0.5.1 to v0.8.0 (its <code>go.mod</code> line 191, in <code>/home/lars/projects/BuildFlow</code>; toolsdk is already v1.16.0); run their gate loop; release per their rules.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f33; #133 residual</td></tr>
+<tr><td>16.2</td><td>The BuildFlow provider surfaces rule IDs only (review b15): message prose does not ripple into consumers.</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>11-30 f12</td></tr>
+<tr><td>16.3</td><td>#180: owner intent confirm for BuildFlow's daemon commits (<code>4e5def7b9</code>); strike.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>#180</td></tr>
+<tr><td>16.4</td><td>template-readme (cross-repo): site-level <code>//io-surface:ignore err-dropped &lt;reason&gt;</code> at line 496 of its <code>defaults.go</code> (the site is recorded at <code>docs/evidence/README.md:81</code>); mint the err-dropped carve-out refinement row.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f34, f35</td></tr>
+<tr><td>16.5</td><td>crush-config <code>references/lessons.md</code> (by commit): content-verify regen output; house-SDK linter suggestions are directives; pgrep-before-shared-state only if it recurred elsewhere.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f48, f49; errorfamily f8</td></tr>
+<tr><td>16.6</td><td>SKILLS erraudit skill: re-verify the flag claims against the binary on PATH (<code>erraudit --version</code> printed 94c25a0 on 2026-12-06; the skill and the 11-22 reports cite <code>ee8a415</code>); add the verified facts.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>erraudit f24; errorfamily f11</td></tr>
+<tr><td>16.7</td><td>#166: calendar entry for 2027-02-11 (<code>.go-structure-linter.yaml</code> suppression expiry); keep the dated row.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>#166</td></tr>
+<tr><td>16.8</td><td>Pilots + BuildFlow parse findings by rule ID, never by message width; record the contract in the README.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>11-30 f47</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-17">17 Forgejo unblock chain (owner token first) <span class="badge badge-low">rest</span> <span class="badge badge-low">96 min &middot; 9 micro</span></h3>
+        <p><strong>Done when:</strong> Forgejo workflow run green; marker commit synced in 10 min or less &nbsp;|&nbsp; <strong>Needs:</strong> 12 (token) &nbsp;|&nbsp; <strong>Covers:</strong> #40, #41, #42, #155, #142; unblock packets</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>17.1</td><td>#40: create the Forgejo token (<code>repository: write</code> + <code>admin</code>) at <code>~/.config/forgejo/token</code> chmod 600; verify with a read call (packet section 1).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#40; packet section 1</td></tr>
+<tr><td>17.2</td><td>#41: POST <code>/repos/lars/io-surface/push_mirrors</code> with the ssh deploy key (reuse gogenfilter's); a marker commit syncs in 10 min or less (runbook section 2).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#41; runbook section 2</td></tr>
+<tr><td>17.3</td><td>Flip the AGENTS remotes paragraph to origin-only (end the manual dual-push); strike #41.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#41; AGENTS remotes</td></tr>
+<tr><td>17.4</td><td>#42: visibility decision record (stay private through burn-in, or flip fleet-wide); strike.</td><td>8</td><td><span class="badge badge-critical">decision</span></td><td>#42</td></tr>
+<tr><td>17.5</td><td>#155: port <code>ci.yml</code> to <code>.forgejo/workflows/</code> (runner label <code>native</code>, single consolidated job, actions/checkout v4.2.2 SHA, the flake's go 1.27, all per the port plan recorded in the #155 row).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#155 port plan section 4</td></tr>
+<tr><td>17.6</td><td>#155: commit the workflow; first green run on Forgejo (evo-x2 runner, capacity 2, per the same plan).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#155</td></tr>
+<tr><td>17.7</td><td>#155: burn-in of at least one week beside GitHub; compare the run lists daily.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#155 sequence</td></tr>
+<tr><td>17.8</td><td>#155: cutover, delete <code>.github/workflows</code> after burn-in; flip required statuses; AGENTS reads CI runs on Forgejo pushes.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#155</td></tr>
+<tr><td>17.9</td><td>#142: InboxClean gate re-confirm (GitHub leg once billing clears, or the Forgejo leg) + billing blast-radius inventory; strike #40, #155, #142.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#142</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-18">18 ROADMAP consumer-output spikes (verdicts, not features) <span class="badge badge-low">rest</span> <span class="badge badge-low">96 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> ROADMAP carries one dated verdict per spike &nbsp;|&nbsp; <strong>Needs:</strong> nothing &nbsp;|&nbsp; <strong>Covers:</strong> ROADMAP Themes 1-3; FEATURES planned rows</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>18.1</td><td>systemd hardening generator: file-write and file-read to <code>ReadWritePaths</code> / <code>ReadOnlyPaths</code>; listener, outbound, ipc-subprocess to <code>RestrictAddressFamilies</code>; unit-diff skeleton for one daemon (read-only).</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2; FEATURES</td></tr>
+<tr><td>18.2</td><td><code>io-surface.json</code> + JSON Schema export (<code>render --format json</code>); name the consumer.</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Themes 2-3; FEATURES</td></tr>
+<tr><td>18.3</td><td>Baseline burn-down section in <code>render</code> (count, oldest entry, age); implement if it fits the session.</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2</td></tr>
+<tr><td>18.4</td><td><code>io-surface explain &lt;id&gt;</code>: family, calls, claims, what flips the verdict.</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2; FEATURES</td></tr>
+<tr><td>18.5</td><td><code>io-surface diff a.cue b.cue</code>: release-note changelogs.</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2; FEATURES</td></tr>
+<tr><td>18.6</td><td>Test-gap map: durable <code>file-write</code> sites without temp+rename against crash-recovery tests.</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2</td></tr>
+<tr><td>18.7</td><td>D2 diagram rendering (<code>render --format d2</code>).</td><td>12</td><td><span class="badge badge-high">spike</span></td><td>ROADMAP Theme 2; FEATURES</td></tr>
+<tr><td>18.8</td><td>One verdict per spike (build, demand-gate, drop) into ROADMAP; graduate the winners to TODO rows.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>docs-health HARVEST rule 4</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-19">19 Errorfamily / erraudit remainder (code hygiene) <span class="badge badge-low">rest</span> <span class="badge badge-low">100 min &middot; 10 micro</span></h3>
+        <p><strong>Done when:</strong> erraudit re-measure at 11 or fewer; goldens byte-identical; tests green &nbsp;|&nbsp; <strong>Needs:</strong> 11 (rows merged) &nbsp;|&nbsp; <strong>Covers:</strong> erraudit report f1-f14, f18, f19, f30, f38; errorfamily report f4-f6, f14, f18, f20-f25, f30, f32</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>19.1</td><td>Renderer: the string-concat <code>WriteString</code> calls at <code>internal/render/table.go:51-65</code> become sequential writes.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>erraudit f5; errorfamily f20</td></tr>
+<tr><td>19.2</td><td>One fold-result shape for <code>capability.Result</code> (<code>internal/capability/capability.go:122</code>) + <code>absorb.Result</code> (<code>internal/absorb/absorb.go:69</code>); callers updated; tests green.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f6; errorfamily f21</td></tr>
+<tr><td>19.3</td><td>Dedupe <code>printReport</code> (<code>cmd/io-surface/commands.go:185</code>) and <code>printLintReport</code> (<code>:614</code>) into one parameterized renderer; goldens byte-identical.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f7; errorfamily f22</td></tr>
+<tr><td>19.4</td><td>e2e pins: full coded error strings + exit classes (init no-sites, baseline-add usage, render marker failure) + <code>errors.Is(ErrBaseline)</code> at e2e.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f8, f10; errorfamily f6</td></tr>
+<tr><td>19.5</td><td><code>init</code> success-path e2e + a shared temp-root-and-planted-Go-file helper; the <code>TestRunInit_NoSites</code> guidance sibling.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f19, f30, f31</td></tr>
+<tr><td>19.6</td><td>Small-test batch: <code>TestRunRejectsUnknownType</code> empty-type arm; <code>CheckDoc</code> <code>ErrDocBlock</code> coverage; exit-code contract table (coded to 2, <code>errFindings</code> to 1).</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>erraudit f11, f12; errorfamily f25</td></tr>
+<tr><td>19.7</td><td>Seams: <code>errorfamily.WrapOnce</code> at the runInit / runBaselineAdd forwarding paths; cmdguard usage-sentinel alignment; README and help text against the <code>[Rejection:code]</code> grammar.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>erraudit f17, f29; errorfamily e2, e23, e24</td></tr>
+<tr><td>19.8</td><td><code>errorfamily.RegisterClassification</code> against the 11-function backlog: table + tests where clean; sweep bare exit paths + anonymous <code>fmt.Errorf</code> in cmd/ and internal/.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>erraudit f18; errorfamily f4, f5, f30</td></tr>
+<tr><td>19.9</td><td>Policy + CHANGELOG: <code>docs/erraudit-policy.md</code> anchors (binary version, count, date; plain <code>--max</code> exit 2 is expected; <code>errors.Join</code> rejection); CHANGELOG entry for the changed prefixes (date the <code>capability.Families</code> removal via <code>git log -S</code>).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f1, f13, f14, f37, f38; errorfamily f19</td></tr>
+<tr><td>19.10</td><td>Measure with the binary on PATH (<code>94c25a0</code> on 2026-12-06; the backlog of 11 was counted on <code>ee8a415</code>, so the binary-bump re-sweep is due): <code>erraudit fix ./...</code> dry-run, <code>--max --disable generic_return</code>, the <code>--type-aware</code> baseline; counts recorded (11 to fewer, never more).</td><td>6</td><td><span class="badge badge-fixed">verify</span></td><td>erraudit f4, f26, f32; errorfamily f18, f32</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-20">20 Promotion routing + carve-outs (#172) <span class="badge badge-low">rest</span> <span class="badge badge-low">40 min &middot; 4 micro</span></h3>
+        <p><strong>Done when:</strong> decision doc + (if any rule qualifies) one registry edit site &nbsp;|&nbsp; <strong>Needs:</strong> 12, 14 &nbsp;|&nbsp; <strong>Covers:</strong> #172; 11-22 f15, f34, f47; 11-30 f50</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>20.1</td><td>Promotion-routing decision doc with the fresh ledger (write-non-atomic 90% FP; stat-then-open + io-in-loop from task 14).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#172; 11-22 f15</td></tr>
+<tr><td>20.2</td><td>Owner verdict per rule (promote, demote, no promotions); never self-promote.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>#172; promotion-policy section 9</td></tr>
+<tr><td>20.3</td><td>If any rule meets FP near 0 at N of at least 30: registry severity + ruleDescription in ONE edit site; CHANGELOG; SARIF-upload policy revisit per rule.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f50; ROADMAP Theme 5</td></tr>
+<tr><td>20.4</td><td>err-dropped carve-out refinement: implement the cleanup-removal class on the detector train, or park on ROADMAP with the verdict.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>11-22 f34; #177 verdict</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-21">21 CI + evidence hygiene <span class="badge badge-low">rest</span> <span class="badge badge-low">60 min &middot; 6 micro</span></h3>
+        <p><strong>Done when:</strong> <code>absorb --check</code> reports 0 drift; <code>nix build .#io-surface</code> succeeds; #184 applied &nbsp;|&nbsp; <strong>Needs:</strong> 12 (#184 call) &nbsp;|&nbsp; <strong>Covers:</strong> #184; 12-06 e7; 11-22 f25, f44, f45; erraudit f25; errorfamily f17</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>21.1</td><td>#184 agent half: enumerate the consumers of <code>io-surface-lint.sarif</code> + <code>capslock.json</code> (CI artifacts, BuildFlow, dashboards) into a one-page decision input.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#184; 11-22 f25</td></tr>
+<tr><td>21.2</td><td>self-gate: the facts-freshness FAIL message gains the clears-once-the-daemon-commits hint.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>12-06 e7</td></tr>
+<tr><td>21.3</td><td>Capabilities: local pinned capslock, <code>absorb</code> refresh of <code>capabilities.cue</code> (3 advisory drifts), <code>absorb --check</code> at 0 drift.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f44, f45</td></tr>
+<tr><td>21.4</td><td><code>nix build .#io-surface</code> once (the vendorHash was refreshed in 1c4db15; prove it).</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>erraudit f25; errorfamily f17</td></tr>
+<tr><td>21.5</td><td>Every doc touched by this plan survives <code>scripts/check-md-render.sh</code> and <code>scripts/check-docs-pointers.sh</code>; dprint parity.</td><td>8</td><td><span class="badge badge-fixed">verify</span></td><td>CI steps</td></tr>
+<tr><td>21.6</td><td>Apply #184 with the owner's call: drop the two uploads or wire a consumer; <code>ci.yml</code> edit + one CI run.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#184; 11-30 f30</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-22">22 Post-release fleetscan re-baseline <span class="badge badge-low">rest</span> <span class="badge badge-low">58 min &middot; 6 micro</span></h3>
+        <p><strong>Done when:</strong> a fresh <code>docs/evidence/fleetscan-*.json</code> + a refreshed section 9 ledger &nbsp;|&nbsp; <strong>Needs:</strong> 05, 14 &nbsp;|&nbsp; <strong>Covers:</strong> 11-30 f20, f46; 11-22 f36, f37, f47</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>22.1</td><td><code>./scripts/fleetscan.sh docs/evidence/fleetscan-&lt;date&gt;.json</code> (outputs land in docs/evidence, gitignored).</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>11-30 f46</td></tr>
+<tr><td>22.2</td><td>Single DiscordSync entry; volumes against the 2026-11-15 aggregate; <code>runtime-power-direct</code> infos appear as expected.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>11-22 f36</td></tr>
+<tr><td>22.3</td><td>Per-rule volumes unchanged by the message-prose changes (detection is prose-independent): diff the counts.</td><td>12</td><td><span class="badge badge-fixed">verify</span></td><td>11-30 f20</td></tr>
+<tr><td>22.4</td><td>Section 9 ledger: refresh the 8 stale N and FP columns + add the <code>runtime-power-direct</code> row (info, D4 posture note).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f37, f47</td></tr>
+<tr><td>22.5</td><td>Evidence README provenance entry (command, version, date, repo count); FEATURES and README fleet-harness numbers recomputed.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>evidence README contract</td></tr>
+<tr><td>22.6</td><td>Draw an fp-sample for any rule that crosses the N of 30 floor with an unknown FP rate.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>promotion-policy section 7</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-23">23 Extraction ceiling + v1.3 train hygiene <span class="badge badge-low">rest</span> <span class="badge badge-low">60 min &middot; 6 micro</span></h3>
+        <p><strong>Done when:</strong> fixture e2e fires <code>runtime-power-direct</code>; decision records written &nbsp;|&nbsp; <strong>Needs:</strong> 04 &nbsp;|&nbsp; <strong>Covers:</strong> ROADMAP Themes 1, 3; FEATURES planned; 11-22 f11, f13; erraudit f40</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>23.1</td><td>Fixture e2e: a DIRECT runtime-power cap through a full <code>check.Run</code> fires <code>runtime-power-direct</code>.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-22 f11</td></tr>
+<tr><td>23.2</td><td>Opt-in <code>--precise</code> tier (<code>golang.org/x/tools/go/packages</code>; not sandbox-safe by design) against the Capslock boundary: build now or demand-gate; decision record in ROADMAP.</td><td>12</td><td><span class="badge badge-critical">decision</span></td><td>ROADMAP Theme 3; Q-note</td></tr>
+<tr><td>23.3</td><td>Per-site confidence extraction + a visible distribution in every report (the <code>extract --stats</code> histogram exists).</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>ROADMAP Theme 3</td></tr>
+<tr><td>23.4</td><td>Helper-match hardening: require the full dotted helper path when the AST carries it.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-22 f13</td></tr>
+<tr><td>23.5</td><td>Theme 1: verify the repo is in the fleet inventory (<code>meta</code> / stack-selection); plan the family-distribution publish from about 10 daemon repos.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>ROADMAP Theme 1</td></tr>
+<tr><td>23.6</td><td>Per-site error-coding audit spike (<code>erraudit --type-aware</code> on runCheck and runLint): row or ROADMAP.</td><td>8</td><td><span class="badge badge-critical">decision</span></td><td>erraudit f40; errorfamily f34</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-24">24 Post-fix health re-score (#185) <span class="badge badge-low">rest</span> <span class="badge badge-low">30 min &middot; 3 micro</span></h3>
+        <p><strong>Done when:</strong> #185 struck with both scores &nbsp;|&nbsp; <strong>Needs:</strong> 03 &nbsp;|&nbsp; <strong>Covers:</strong> #185; 11-22 f40; 11-30 f18</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>24.1</td><td>brutal-self-review re-run on the same scoring sheet (baseline 7.25 / 5.35 as found), read-only.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#185</td></tr>
+<tr><td>24.2</td><td>Score table + evidence lines; residual ghosts and split brains listed.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>#185</td></tr>
+<tr><td>24.3</td><td>Strike #185 with both scores; route new findings to TODO_LIST or ROADMAP.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>#185</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-25">25 Pilot follow-ups + final wrap <span class="badge badge-low">rest</span> <span class="badge badge-low">40 min &middot; 4 micro</span></h3>
+        <p><strong>Done when:</strong> final self-gate + pinned battery green; execution status report written &nbsp;|&nbsp; <strong>Needs:</strong> 07, 12, all &nbsp;|&nbsp; <strong>Covers:</strong> 11-30 f11; ROADMAP Theme 1; FEATURES demand-gated rows</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>25.1</td><td>Pilot ripple (owner-gated): InboxClean + gogenfilter <code>write-non-atomic</code> sweeps with the go-atomic-write swap.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-30 f11; review b14</td></tr>
+<tr><td>25.2</td><td>dnsblockd honest pass over the hand-ported manifest (regenerate facts, re-port the prose into claims), scheduled with their session.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>ROADMAP Theme 1</td></tr>
+<tr><td>25.3</td><td>Demand-gated check-in: runtime observed-vs-declared (strace/eBPF) and the project website; confirm no demand signal; leave parked.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>FEATURES demand-gated rows</td></tr>
+<tr><td>25.4</td><td>Final wrap: <code>scripts/self-gate.sh</code> + pinned battery green; strike the landed rows + purge; execution status report with the outcome per task.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>plan wrap</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-26">26 Repo + doc hygiene sweep <span class="badge badge-low">rest</span> <span class="badge badge-low">60 min &middot; 6 micro</span></h3>
+        <p><strong>Done when:</strong> status index complete; the lint summary shows the ownership-drop count &nbsp;|&nbsp; <strong>Needs:</strong> 09, 11, 19 &nbsp;|&nbsp; <strong>Covers:</strong> erraudit f20-f22, f28, f33, f34; errorfamily f15, f16, f27, f29; 11-22 f48, f50; 11-30 f5</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>26.1</td><td><code>docs/status/README.md</code> index: add the 6 missing report rows (11-22 x4, 11-30, 12-06) and the archived moves.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>erraudit f33; errorfamily f27</td></tr>
+<tr><td>26.2</td><td>The 11-22 plan file: annotate its execution marks (T1, T11-half, T12-T19, T22, T25 outcomes) via docs-health ANNOTATE; never rewrite.</td><td>8</td><td><span class="badge badge-medium">action</span></td><td>11-22 f50</td></tr>
+<tr><td>26.3</td><td>Lint face: ownership-drop COUNT in the summary (N closer-missing dropped by claims.ownership) + golden.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-22 f48</td></tr>
+<tr><td>26.4</td><td>Review the audit-all 64-verdict batch: diff-replay; spot-check 10 verdicts against git; route the wrong ones.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>11-30 f5, g3</td></tr>
+<tr><td>26.5</td><td><code>errorfamily.Code</code> in <code>--format json</code> failure outputs: spike + decide (row or drop).</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>errorfamily f16</td></tr>
+<tr><td>26.6</td><td>Docs: erraudit row in <code>docs/review/libs/</code>; DOMAIN_LANGUAGE doc-block-marker and coded-errors vocabulary; AGENTS sentinel-home convention.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>erraudit f20-f22, f34; errorfamily f15, f29</td></tr>
+</tbody></table></div>
+
+        <h3 id="task-27">27 Upstream filings (verify-before-filing + github-voice) <span class="badge badge-low">rest</span> <span class="badge badge-low">80 min &middot; 8 micro</span></h3>
+        <p><strong>Done when:</strong> issues filed with re-verified citations; AGENTS sharp edge annotated &nbsp;|&nbsp; <strong>Needs:</strong> 12 (publish orders) &nbsp;|&nbsp; <strong>Covers:</strong> #50, #63; 11-22 f14, f38, f49; erraudit f3; errorfamily f7; new docs-gates finding</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Micro-task</th><th>Min</th><th>Kind</th><th>Source</th></tr></thead><tbody>
+<tr><td>27.1</td><td>#50: owner publish order; re-verify line numbers + the templ version at posting time; file on google/capslock with both standalone repros.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>#50; 11-22 f14</td></tr>
+<tr><td>27.2</td><td>#50: tick the provenance box per review; strike the row with the upstream link.</td><td>6</td><td><span class="badge badge-medium">action</span></td><td>#50</td></tr>
+<tr><td>27.3</td><td>gopls <code>infertypeargs</code>: minimal repro against cmdguard v5.1.0 (the hint calls the type args unnecessary; the compiler requires them).</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>erraudit f3; errorfamily f7; AGENTS sharp edge</td></tr>
+<tr><td>27.4</td><td>File the gopls issue (voice-checked); annotate the AGENTS sharp edge with the link.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>erraudit f3; m35</td></tr>
+<tr><td>27.5</td><td>#63: post the nudge on the cmdguard repo (the lint module <code>go run</code> at <code>@latest</code> still fails on replace directives, v0.4.0) or park per task 12.</td><td>10</td><td><span class="badge badge-critical">decision</span></td><td>#63; 11-22 f49</td></tr>
+<tr><td>27.6</td><td>docs-gates divergence: characterize (binary <code>bfdefba</code> re-flags 71 items the CI pin v0.3.1 counts resolved: 44 archived, 27 unarchived), file upstream with the breakdown; gate any pin bump on it.</td><td>12</td><td><span class="badge badge-medium">action</span></td><td>new finding 2026-12-06</td></tr>
+<tr><td>27.7</td><td>docs-gates#9 and #10 follow-through: the upstream PR once triaged (micro-043), execute or park.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>11-22 f38</td></tr>
+<tr><td>27.8</td><td>Reconcile the 27 unarchived items flagged by the newer matcher (harvest or annotate) so a pin bump lands green.</td><td>10</td><td><span class="badge badge-medium">action</span></td><td>new finding 2026-12-06</td></tr>
+</tbody></table></div>
+
+        <h2 id="coverage"><span class="num">05</span>Coverage map: every source item and where it went</h2>
+        <p>Proof that <em>all</em> TODOs are in the plan. An entry reading <code>errata</code> names a stale row corrected in section 09; <code>policy</code> marks a standing rule that needs no task.</p>
+
+        <h3>TODO_LIST.md rows (29)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>27</td><td>06 + 07 (+ dnsblockd side 07.5)</td></tr>
+<tr><td>135</td><td class="yes">errata E2; 04 + 05 + 10.1</td></tr>
+<tr><td>136</td><td class="yes">errata E2; 04 + 05 + 10.1</td></tr>
+<tr><td>142</td><td>17.9</td></tr>
+<tr><td>143</td><td>12.7 (owner, system level)</td></tr>
+<tr><td>155</td><td>17.5 - 17.8</td></tr>
+<tr><td>172</td><td>14 (input) + 20</td></tr>
+<tr><td>40</td><td>17.1</td></tr>
+<tr><td>41</td><td>17.2 + 17.3</td></tr>
+<tr><td>42</td><td>17.4</td></tr>
+<tr><td>50</td><td>27.1 + 27.2</td></tr>
+<tr><td>63</td><td>27.5</td></tr>
+<tr><td>133</td><td class="yes">errata E1; 10.1 (+ residual 16.1)</td></tr>
+<tr><td>166</td><td>16.7 (dated 2027-02-11)</td></tr>
+<tr><td>167</td><td class="yes">errata E3; 12.6</td></tr>
+<tr><td>174</td><td>12.7 (owner console)</td></tr>
+<tr><td>182</td><td>12.2 + 12.5</td></tr>
+<tr><td>180</td><td>16.3</td></tr>
+<tr><td>184</td><td>12.2 + 21.1 + 21.6</td></tr>
+<tr><td>185</td><td>24</td></tr>
+<tr><td>173, 170, 175, 176, 177, 181, 183, 178, 179 (struck)</td><td class="yes">errata E16; 10.2</td></tr>
+</tbody></table></div>
+
+        <h3>GitHub issues (4)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>#2 client-no-timeout flow tier</td><td>08</td></tr>
+<tr><td>#5 manifest-first init --force</td><td>06 + 07</td></tr>
+<tr><td>#6 check --json on constraint failure</td><td class="yes">fix landed 0738352; close-out 03.4</td></tr>
+<tr><td>dnsblockd#57 retire tools/io-extract</td><td>07.4 + 07.5</td></tr>
+</tbody></table></div>
+
+        <h3>12-06 report section f (31 lines)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>1 self-gate green after the commit</td><td>01.3 + 03.1</td></tr>
+<tr><td>2 comment + close #6</td><td>03.4</td></tr>
+<tr><td>3 push + CI green</td><td class="yes">errata E4; 03.2 + 03.3</td></tr>
+<tr><td>4 constraint-finding SARIF anchor</td><td>13.1</td></tr>
+<tr><td>5 audit asymmetry</td><td>13.2</td></tr>
+<tr><td>6 stats.declared honest</td><td>13.3</td></tr>
+<tr><td>7 buildReport extraction</td><td>13.4</td></tr>
+<tr><td>8 LoadOptions.SkipConstraints</td><td>13.8</td></tr>
+<tr><td>9 Issue #5</td><td>06 + 07</td></tr>
+<tr><td>10 Issue #2</td><td>08</td></tr>
+<tr><td>11 #185 re-score</td><td>24</td></tr>
+<tr><td>12 #182</td><td>12.2 + 12.5</td></tr>
+<tr><td>13 #184</td><td>12.2 + 21.6</td></tr>
+<tr><td>14 #180</td><td>12.3 + 16.3</td></tr>
+<tr><td>15 #174</td><td>12.7</td></tr>
+<tr><td>16 #167</td><td>12.6</td></tr>
+<tr><td>17 #143</td><td>12.7</td></tr>
+<tr><td>18 #155 / #40</td><td>17</td></tr>
+<tr><td>19 #142</td><td>17.9</td></tr>
+<tr><td>20 #172 / #151 FP re-sample</td><td>14 + 20</td></tr>
+<tr><td>21 #135 + #136</td><td>04 + 05 + 10.1</td></tr>
+<tr><td>22 #133 strike</td><td class="yes">errata E1; 10.1</td></tr>
+<tr><td>23 #166</td><td>16.7</td></tr>
+<tr><td>24 AGENTS rule count</td><td>04.5 + 04.4</td></tr>
+<tr><td>25 AGENTS self-hosting ordering</td><td>04.5</td></tr>
+<tr><td>26 json/v2 lesson</td><td>04.8</td></tr>
+<tr><td>27 ConstraintReport unit test</td><td>13.5</td></tr>
+<tr><td>28 text golden</td><td>13.6</td></tr>
+<tr><td>29 ConstraintError wrap row</td><td>13.7</td></tr>
+<tr><td>30 self-gate after the commit, record run</td><td>03.1 + 03.3</td></tr>
+<tr><td>31 purge this report's struck items</td><td>09.7</td></tr>
+</tbody></table></div>
+
+        <h3>11-30 report section f (50 lines)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>1 cut the release</td><td>05</td></tr>
+<tr><td>2 OpenFile stat-then-open fixture</td><td>15.1</td></tr>
+<tr><td>3 write-non-atomic builder pin</td><td>15.3</td></tr>
+<tr><td>4 SARIF Description</td><td>15.4</td></tr>
+<tr><td>5 audit the 64 verdicts</td><td>26.4</td></tr>
+<tr><td>6 push both remotes</td><td class="yes">errata E5 (done)</td></tr>
+<tr><td>7 os.Open read-shape fixture</td><td>15.2</td></tr>
+<tr><td>8 AGENTS conventions line</td><td>04.8</td></tr>
+<tr><td>9 evidence README mangled paragraph</td><td>02.2</td></tr>
+<tr><td>10 stringscut hint</td><td class="yes">errata E6 (moot)</td></tr>
+<tr><td>11 pilot ripple</td><td>25.1</td></tr>
+<tr><td>12 b15 BuildFlow pin</td><td>16.2</td></tr>
+<tr><td>13 b16 FEATURES family-coverage row</td><td>04.6</td></tr>
+<tr><td>14 b17 AGENTS teaching ritual</td><td>04.8</td></tr>
+<tr><td>15 b18 WriteIfChanged fixture</td><td>15.5</td></tr>
+<tr><td>16 FP re-sample stat-then-open</td><td>14.1 - 14.4</td></tr>
+<tr><td>17 FP re-sample io-in-loop</td><td>14.5 - 14.8</td></tr>
+<tr><td>18 T27 re-score</td><td>24</td></tr>
+<tr><td>19 Description parity pin</td><td>15.4</td></tr>
+<tr><td>20 post-release fleetscan</td><td>22.2 + 22.3</td></tr>
+<tr><td>21 read-shaped exact idiom</td><td>12.4 + 15.6</td></tr>
+<tr><td>22 first-party-cure sweep</td><td>15.6</td></tr>
+<tr><td>23 README lead cell</td><td>15.6</td></tr>
+<tr><td>24 read-face sibling</td><td>12.3</td></tr>
+<tr><td>25 provider surfaces rule IDs only</td><td>16.2</td></tr>
+<tr><td>26 check-semantics needs no touch</td><td>15.6</td></tr>
+<tr><td>27 #185 (citation)</td><td>24</td></tr>
+<tr><td>28 #27 (citation)</td><td>06 + 07</td></tr>
+<tr><td>29 #41 (citation)</td><td>17.2 + 17.3</td></tr>
+<tr><td>30 #184 (citation)</td><td>21.1 + 21.6</td></tr>
+<tr><td>31 #143 (citation)</td><td>12.7</td></tr>
+<tr><td>32 #133 (citation)</td><td>10.1 + 16.1</td></tr>
+<tr><td>33 #63 (citation)</td><td>27.5</td></tr>
+<tr><td>34 #166 (citation)</td><td>16.7</td></tr>
+<tr><td>35 #167 (citation)</td><td>12.6</td></tr>
+<tr><td>36 b4 ErrConcurrentModification seam test</td><td>15.7</td></tr>
+<tr><td>37 b5 applyDoc seam test</td><td>15.7</td></tr>
+<tr><td>38 b19 WriteIfChanged comment</td><td>15.7</td></tr>
+<tr><td>39 ratchet discipline (audit_max stays 0)</td><td>standing policy, no task</td></tr>
+<tr><td>40 purge carries full task text</td><td>10.2</td></tr>
+<tr><td>41 prune Nothing-yet placeholders at release</td><td>05.2</td></tr>
+<tr><td>42 release protocol pointer</td><td>05.2</td></tr>
+<tr><td>43 archived reports quoting old text</td><td class="yes">policy: annotate-only, no task</td></tr>
+<tr><td>44 DOMAIN_LANGUAGE detector line at release</td><td>04.4</td></tr>
+<tr><td>45 assert no baseline growth</td><td class="yes">errata E13 (verified)</td></tr>
+<tr><td>46 schedule the fleetscan re-baseline</td><td>22.1</td></tr>
+<tr><td>47 consumers parse by rule ID, not width</td><td>16.8</td></tr>
+<tr><td>48 lessons.md: content-verify regen output</td><td>16.5</td></tr>
+<tr><td>49 lessons.md: pgrep before shared state</td><td>16.5</td></tr>
+<tr><td>50 message policy after any promotion</td><td>20.3</td></tr>
+</tbody></table></div>
+
+        <h3>11-22 off-canon reports (74 lines)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>m1, e19 CHANGELOG entry for changed prefixes</td><td>19.9</td></tr>
+<tr><td>m2, e3, e26 erraudit CI posture + baseline</td><td>12.1 + 19.10</td></tr>
+<tr><td>m3, e7 gopls infertypeargs upstream</td><td>27.3 + 27.4</td></tr>
+<tr><td>m4, e18 erraudit fix dry-run</td><td>19.10</td></tr>
+<tr><td>m5, e20 table.go concatenations</td><td>19.1</td></tr>
+<tr><td>m6, e21 Result split brain</td><td>19.2</td></tr>
+<tr><td>m7, e22 printReport dedupe</td><td>19.3</td></tr>
+<tr><td>m8, e6, e26 e2e error-string pins</td><td>19.4</td></tr>
+<tr><td>m9, e1 harvest + archive these reports</td><td>11</td></tr>
+<tr><td>m10 ErrBaseline at e2e</td><td>19.4</td></tr>
+<tr><td>m11 unknown-type empty arm</td><td>19.6</td></tr>
+<tr><td>m12 CheckDoc ErrDocBlock coverage</td><td>19.6</td></tr>
+<tr><td>m13, m14 policy anchors</td><td>19.9</td></tr>
+<tr><td>m15 CUE() builder keep-or-revert</td><td>12.4</td></tr>
+<tr><td>m16 AGENTS five direct deps</td><td class="yes">errata E9 (done)</td></tr>
+<tr><td>m17 cmdguard usage sentinel</td><td>19.7</td></tr>
+<tr><td>m18, e30 anonymous fmt.Errorf sweep</td><td>19.8</td></tr>
+<tr><td>m19 init success e2e</td><td>19.5</td></tr>
+<tr><td>m20 doc-block markers vocabulary</td><td>26.6</td></tr>
+<tr><td>m21, e10 libs index erraudit row</td><td>26.6</td></tr>
+<tr><td>m22 go-error-family pin note</td><td class="yes">superseded: a direct dependency since 0.6.0</td></tr>
+<tr><td>m23 ErrCapabilityType wording</td><td>26.6</td></tr>
+<tr><td>m24, e33 re-verify the erraudit skill</td><td>16.6</td></tr>
+<tr><td>m25, e17 nix build once</td><td>21.4</td></tr>
+<tr><td>m27 daemon carried every file</td><td class="yes">errata E10 (verified)</td></tr>
+<tr><td>m28 brittle-filter lesson</td><td>12.4 + 04.8</td></tr>
+<tr><td>m29 README baseline-add messages</td><td>19.7</td></tr>
+<tr><td>m30 NoSites guidance sibling</td><td>19.5</td></tr>
+<tr><td>m31 shared temp-root helper</td><td>19.5</td></tr>
+<tr><td>m32 re-sweep on the next binary bump</td><td class="yes">policy note, no task</td></tr>
+<tr><td>m33, e27 status index rows</td><td>26.1</td></tr>
+<tr><td>m34 errors.go sentinel home</td><td>26.6</td></tr>
+<tr><td>m35 gopls sharp-edge annotation</td><td>27.4</td></tr>
+<tr><td>m36 vet ordering</td><td>moot: <code>go vet ./...</code> clean</td></tr>
+<tr><td>m37 git log -S dating</td><td>19.9</td></tr>
+<tr><td>m38 errors.Join rejection</td><td>19.9</td></tr>
+<tr><td>m39, e9 erraudit in the AGENTS Commands block</td><td>04.8</td></tr>
+<tr><td>m40, e34 per-site error-coding audit</td><td>23.6</td></tr>
+<tr><td>e2 README + help vs Rejection grammar</td><td>19.7</td></tr>
+<tr><td>e4, e5 RegisterClassification + 11 functions</td><td>19.8</td></tr>
+<tr><td>e8 cross-project lesson</td><td>16.5</td></tr>
+<tr><td>e11 erraudit skill facts</td><td>16.6</td></tr>
+<tr><td>e12 gate-findings family</td><td>12.2</td></tr>
+<tr><td>e13, e14 What/Why/Fix + WithContext</td><td>12.2</td></tr>
+<tr><td>e15 DOMAIN_LANGUAGE coded errors</td><td>26.6</td></tr>
+<tr><td>e16 errorfamily.Code in JSON output</td><td>26.5</td></tr>
+<tr><td>e23 ErrorHint coverage</td><td>19.7</td></tr>
+<tr><td>e24 WrapOnce at the cmd boundary</td><td>19.7</td></tr>
+<tr><td>e25 exit-code contract table test</td><td>19.6</td></tr>
+<tr><td>e28 AGENTS headroom</td><td class="yes">policy note, no task</td></tr>
+<tr><td>e29 codes registry doc</td><td>12.4</td></tr>
+<tr><td>e31 no foreign edits interleaved</td><td class="yes">verified: clean tree</td></tr>
+<tr><td>e32 re-measure erraudit</td><td>19.10</td></tr>
+</tbody></table></div>
+
+        <h3>11-22 20-31 report section f (50 lines)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>1 full self-gate on the v1.3 tree</td><td>01.3 + 03.1</td></tr>
+<tr><td>2 battery re-run</td><td>02.5</td></tr>
+<tr><td>3 scaffold version stamp</td><td>04.1</td></tr>
+<tr><td>4 CHANGELOG v1.3</td><td>04.2</td></tr>
+<tr><td>5 README v1.3</td><td>04.3</td></tr>
+<tr><td>6 DOMAIN_LANGUAGE</td><td>04.4</td></tr>
+<tr><td>7 AGENTS invariants</td><td>04.5</td></tr>
+<tr><td>8 FEATURES rows</td><td>04.6</td></tr>
+<tr><td>9 strike #135 + #136</td><td>10.1</td></tr>
+<tr><td>10 v0.8.0 cut scope</td><td>05.1</td></tr>
+<tr><td>11 runtime-power-direct fixture e2e</td><td>23.1</td></tr>
+<tr><td>12 SARIF visibility of ownership drops</td><td>04.3</td></tr>
+<tr><td>13 helper-match FP class</td><td>04.3 + 23.4</td></tr>
+<tr><td>14 #50 filing</td><td>27.1</td></tr>
+<tr><td>15 #172 decision doc</td><td>20.1</td></tr>
+<tr><td>16 section 7 re-samples</td><td>14</td></tr>
+<tr><td>17 manifest-first regen</td><td>06</td></tr>
+<tr><td>18 dnsblockd round-trip</td><td>07</td></tr>
+<tr><td>19 #40 token</td><td>12.4 + 17.1</td></tr>
+<tr><td>20 #41 push mirror</td><td>17.2 + 17.3</td></tr>
+<tr><td>21 #42 visibility</td><td>17.4</td></tr>
+<tr><td>22 #155 Forgejo CI port</td><td>17.5 - 17.8</td></tr>
+<tr><td>23 #142 InboxClean re-confirm</td><td>17.9</td></tr>
+<tr><td>24 #174 Renovate</td><td>12.7</td></tr>
+<tr><td>25 artifact consumer-or-drop scan</td><td>21.1</td></tr>
+<tr><td>26 #182</td><td>12.5</td></tr>
+<tr><td>27 #166 calendar</td><td>16.7</td></tr>
+<tr><td>28 #167</td><td>12.6</td></tr>
+<tr><td>29 #143</td><td>12.7</td></tr>
+<tr><td>30 #180</td><td>16.3</td></tr>
+<tr><td>31 go-finding v1.16.0 workflow run</td><td>05.8</td></tr>
+<tr><td>32 close go-finding#53</td><td class="yes">errata E7 (done)</td></tr>
+<tr><td>33 BuildFlow require bump</td><td>16.1</td></tr>
+<tr><td>34 err-dropped carve-out refinement</td><td>16.4 + 20.4</td></tr>
+<tr><td>35 template-readme site-level ignore</td><td>16.4</td></tr>
+<tr><td>36 next fleetscan run</td><td>22.2</td></tr>
+<tr><td>37 section 9 ledger refresh</td><td>14.9 + 22.4</td></tr>
+<tr><td>38 docs-gates#9 / #10 follow-through</td><td>27.7</td></tr>
+<tr><td>39 purge the nine struck rows</td><td>10.2</td></tr>
+<tr><td>40 T27 re-score</td><td>24</td></tr>
+<tr><td>41 coordinate the ID space + train order</td><td>05.1</td></tr>
+<tr><td>42 cadence ritual</td><td class="yes">errata E8; 02.3 + 02.4</td></tr>
+<tr><td>43 go-finding CHANGELOG links</td><td>05.8</td></tr>
+<tr><td>44 capabilities job 3 advisory drifts</td><td>21.3</td></tr>
+<tr><td>45 mint the absorb-refresh row</td><td>21.3</td></tr>
+<tr><td>46 pkg.go.dev index</td><td>05.8</td></tr>
+<tr><td>47 runtime-power-direct ledger row</td><td>22.4</td></tr>
+<tr><td>48 lint ownership-drop count</td><td>26.3</td></tr>
+<tr><td>49 #63 evidence convention</td><td>12.4 + 27.5</td></tr>
+<tr><td>50 update the 11-22 plan's execution marks</td><td>26.2</td></tr>
+</tbody></table></div>
+
+        <h3>ROADMAP + FEATURES planned lines (15)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Source item</th><th>Goes to</th></tr></thead><tbody>
+<tr><td>systemd hardening generator</td><td>18.1</td></tr>
+<tr><td>io-surface.json + JSON Schema export</td><td>18.2</td></tr>
+<tr><td>io-surface diff</td><td>18.5</td></tr>
+<tr><td>io-surface explain</td><td>18.4</td></tr>
+<tr><td>D2 diagram rendering</td><td>18.7</td></tr>
+<tr><td>baseline burn-down in render</td><td>18.3</td></tr>
+<tr><td>test-gap map</td><td>18.6</td></tr>
+<tr><td>opt-in --precise tier</td><td>23.2</td></tr>
+<tr><td>per-site confidence distribution</td><td>23.3</td></tr>
+<tr><td>fleet inventory registration + family distribution</td><td>23.5</td></tr>
+<tr><td>LoadOptions.SkipConstraints (new line)</td><td>13.8</td></tr>
+<tr><td>lint ownership-drop count (new line)</td><td>26.3</td></tr>
+<tr><td>errorfamily.Code in JSON output (new line)</td><td>26.5</td></tr>
+<tr><td>demand-gated: runtime observed-vs-declared, website</td><td>25.3</td></tr>
+<tr><td>per-site error-coding audit (new line)</td><td>23.6</td></tr>
+</tbody></table></div>
+
+        <h2 id="graph"><span class="num">06</span>Execution graph</h2>
+        <p>Six tier rows, read top to bottom (tasks keep their numbers; full titles are in section 03). <strong>Dashed amber arrow</strong> = the next tier begins when the one above is done. <strong>Blue arrow</strong> = a dependency inside a row (prerequisite &rarr; dependent). <strong>Amber arrow</strong> = a dependency that skips a row (03 &rarr; 05, 12 &rarr; 17, 14 &rarr; 22, 09 &rarr; 26). The remaining cross-tier needs (05 &rarr; 16 and 22, 07 &rarr; 25, 11 &rarr; 19, 12 &rarr; 20 and 21) are in the <em>Needs</em> column of section 03; drawing them all would turn the ladder into a cage. On a narrow window zoom in: the graph is vector and scales with the page.</p>
+        <p>Rendered with D2 v0.9.0 (dagre layout, theme 200). The generator strips D2's own <code>&lt;style&gt;</code> blocks and converts its inline style attributes to presentation attributes, so the report keeps exactly one stylesheet and zero style attributes (svg 2019x2186: 28953 -&gt; 15116 bytes, 2 style blocks removed, 79 style attributes converted, dropped props: none).</p>
+        <div class="card"><div class="table-wrap">
+<?xml version="1.0" encoding="utf-8"?><svg role="img" aria-label="Execution graph: 27 tasks in six tier rows, arrows are dependencies" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-d2-version="v0.9.0" preserveAspectRatio="xMinYMin meet" viewBox="0 0 2019 2186"><svg class="d2-2871472621 d2-svg" width="2019" height="2186" viewBox="-91 -111 2019 2186"><rect x="-91" y="-111" width="2019" height="2186" rx="0" fill="#1E1E2E" class=" fill-N7" stroke-width="0" /><g class="dDE="><g class="shape" ><rect x="437" y="20" width="483" height="292" stroke="#ff6b6b" fill="#18181d" stroke-width="2" /></g><text x="678.5" y="9" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 1: the 1% that unlocks 51% (114 min)</text></g><g class="dDI="><g class="shape" ><rect x="618" y="452" width="227" height="292" stroke="#6eb5ff" fill="#18181d" stroke-width="2" /></g><text x="731.5" y="441" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 2: the next 4% that delivers 64% (170 min)</text></g><g class="dDM="><g class="shape" ><rect x="618" y="884" width="1209" height="292" stroke="#f4d35e" fill="#18181d" stroke-width="2" /></g><text x="1222.5" y="873" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 3: the 20% that reaches 80% (418 min)</text></g><g class="dDQ="><g class="shape" ><rect x="79" y="1316" width="1176" height="126" stroke="#8a8a93" fill="#18181d" stroke-width="2" /></g><text x="667" y="1305" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 4a: decisions, hardening, cross-repo (390 min)</text></g><g class="dDU="><g class="shape" ><rect x="158" y="1582" width="1087" height="126" stroke="#8a8a93" fill="#18181d" stroke-width="2" /></g><text x="701.5" y="1571" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 4b: owner-gated chain, spikes, evidence (392 min)</text></g><g class="dDY="><g class="shape" ><rect x="10" y="1848" width="1574" height="126" stroke="#8a8a93" fill="#18181d" stroke-width="2" /></g><text x="797" y="1837" fill="#f4f4f0" class="text" text-anchor="middle" font-size="20px">Tier 4c: horizon and wrap (328 min)</text></g><g class="dDEubjAx"><g class="shape" ><rect x="467" y="50" width="164" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="549" y="88.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">01 inventory doc</text></g><g class="dDEubjAy"><g class="shape" ><rect x="691" y="50" width="199" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="790.5" y="88.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">02 docs-gates battery</text></g><g class="dDEubjAz"><g class="shape" ><rect x="633" y="216" width="188" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="727" y="254.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">03 CI green, close #6</text></g><g class="dDIubjA0"><g class="shape" ><rect x="648" y="482" width="167" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="731.5" y="520.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">04 v1.3 docs sync</text></g><g class="dDIubjA1"><g class="shape" ><rect x="656" y="648" width="142" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="727" y="686.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">05 ship v0.8.0</text></g><g class="dDMubjA2"><g class="shape" ><rect x="664" y="914" width="126" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="727" y="952.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">06 #5 regen</text></g><g class="dDMubjA3"><g class="shape" ><rect x="648" y="1080" width="159" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="727.5" y="1118.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">07 #5 dnsblockd</text></g><g class="dDMubjA4"><g class="shape" ><rect x="921" y="1080" width="177" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1009.5" y="1118.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">08 #2 timeout flow</text></g><g class="dDMubjA5"><g class="shape" ><rect x="1210" y="1080" width="152" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1286" y="1118.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">09 harvest lists</text></g><g class="dDMubjEw"><g class="shape" ><rect x="1422" y="1080" width="155" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1499.5" y="1118.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">10 purge ledger</text></g><g class="dDMubjEx"><g class="shape" ><rect x="1637" y="1080" width="160" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1717" y="1118.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">11 harvest 11-22</text></g><g class="dDQubjEy"><g class="shape" ><rect x="109" y="1346" width="179" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="198.5" y="1384.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">12 owner decisions</text></g><g class="dDQubjEz"><g class="shape" ><rect x="348" y="1346" width="186" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="441" y="1384.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">13 constraint report</text></g><g class="dDQubjE0"><g class="shape" ><rect x="655" y="1346" width="144" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="727" y="1384.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">14 FP samples</text></g><g class="dDQubjE1"><g class="shape" ><rect x="862" y="1346" width="163" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="943.5" y="1384.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">15 detector tests</text></g><g class="dDQubjE2"><g class="shape" ><rect x="1085" y="1346" width="140" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1155" y="1384.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">16 cross-repo</text></g><g class="dDUubjE3"><g class="shape" ><rect x="188" y="1612" width="160" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="268" y="1650.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">17 Forgejo chain</text></g><g class="dDUubjE4"><g class="shape" ><rect x="425" y="1612" width="184" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="517" y="1650.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">18 ROADMAP spikes</text></g><g class="dDUubjE5"><g class="shape" ><rect x="669" y="1612" width="146" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="742" y="1650.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">19 errorfamily</text></g><g class="dDUubjIw"><g class="shape" ><rect x="875" y="1612" width="141" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="945.5" y="1650.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">20 promotion</text></g><g class="dDUubjIx"><g class="shape" ><rect x="1076" y="1612" width="139" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1145.5" y="1650.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">21 CI hygiene</text></g><g class="dDYubjIy"><g class="shape" ><rect x="40" y="1878" width="130" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="105" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">22 fleetscan</text></g><g class="dDYubjIz"><g class="shape" ><rect x="230" y="1878" width="190" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="325" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">23 extraction ceiling</text></g><g class="dDYubjI0"><g class="shape" ><rect x="480" y="1878" width="123" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="541.5" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">24 re-score</text></g><g class="dDYubjI1"><g class="shape" ><rect x="663" y="1878" width="157" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="741.5" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">25 pilots + wrap</text></g><g class="dDYubjI2"><g class="shape" ><rect x="1211" y="1878" width="150" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1286" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">26 doc hygiene</text></g><g class="dDYubjI3"><g class="shape" ><rect x="1421" y="1878" width="133" height="66" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" stroke-width="2" /></g><text x="1487.5" y="1916.5" fill="#CDD6F4" class="text-bold fill-N1" text-anchor="middle" font-size="16px">27 upstream</text></g><g class="KHQxIC0mZ3Q7IHQyKVswXQ=="><marker id="mk-d2-2871472621-2595656870" markerWidth="10" markerHeight="12" refX="7" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"> <polygon points="0,0 10,6 0,12" fill="#ffb347" class="connection" stroke-width="2" /> </marker><path d="M 731 314 C 731 368 731 389.799988 731 417" stroke="#ffb347" fill="none" class="connection" stroke-width="2" stroke-dasharray="6.000000,5.919384" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQyIC0mZ3Q7IHQzKVswXQ=="><path d="M 727 746 C 727 800 727 828 727 880" stroke="#ffb347" fill="none" class="connection" stroke-width="2" stroke-dasharray="6.000000,5.919384" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQzIC0mZ3Q7IHQ0KVswXQ=="><path d="M 727 1178 C 727 1232 727 1253.800049 727 1281" stroke="#ffb347" fill="none" class="connection" stroke-width="2" stroke-dasharray="6.000000,5.919384" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQ0IC0mZ3Q7IHQ1KVswXQ=="><path d="M 741.5 1444 C 741.5 1498 741.5 1519.800049 741.5 1547" stroke="#ffb347" fill="none" class="connection" stroke-width="2" stroke-dasharray="6.000000,5.919384" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQ1IC0mZ3Q7IHQ2KVswXQ=="><path d="M 741.5 1710 C 741.5 1764 741.5 1785.800049 741.5 1813" stroke="#ffb347" fill="none" class="connection" stroke-width="2" stroke-dasharray="6.000000,5.919384" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="dDEuKG4wMSAtJmd0OyBuMDMpWzBd"><marker id="mk-d2-2871472621-2775305428" markerWidth="10" markerHeight="12" refX="7" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"> <polygon points="0,0 10,6 0,12" fill="#6eb5ff" class="connection" stroke-width="2" /> </marker><path d="M 548.5 118 C 548.5 156 570.099976 176 652.870132 214.319506" stroke="#6eb5ff" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2775305428)" mask="url(#d2-2871472621)" /></g><g class="dDEuKG4wMiAtJmd0OyBuMDMpWzBd"><path d="M 790 118 C 790 156 782.400024 176 754.420334 212.815352" stroke="#6eb5ff" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2775305428)" mask="url(#d2-2871472621)" /></g><g class="dDIuKG4wNCAtJmd0OyBuMDUpWzBd"><path d="M 731 550 C 731 588 730.599976 608 729.15987 644.003196" stroke="#6eb5ff" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2775305428)" mask="url(#d2-2871472621)" /></g><g class="dDMuKG4wNiAtJmd0OyBuMDcpWzBd"><path d="M 727 982 C 727 1020 727 1040 727 1076" stroke="#6eb5ff" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2775305428)" mask="url(#d2-2871472621)" /></g><g class="KHQxLm4wMyAtJmd0OyB0Mi5uMDUpWzBd"><path d="M 677.85726 283.140792 C 621.900024 322 607.5 342 607.5 357 C 607.5 372 607.5 392 607.5 407 C 607.5 422 607.5 448.600006 607.5 473.5 C 607.5 498.399994 621.900024 608 676.214521 645.718416" stroke="#ffb347" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQ0Lm4xMiAtJmd0OyB0NS5uMTcpWzBd"><path d="M 198.25 1414 C 198.25 1452 198.25 1472 198.25 1487 C 198.25 1502 268.25 1572 268.25 1608" stroke="#ffb347" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQ0Lm4xNCAtJmd0OyB0Ni5uMjIpWzBd"><path d="M 653.581852 1400.56631 C 487.5 1449.599976 445.5 1472 445.5 1487 C 445.5 1502 377.399994 1522 275.25 1537 C 173.098999 1552 105 1578.599976 105 1603.5 C 105 1628.400024 105 1661.599976 105 1686.5 C 105 1711.400024 105 1738 105 1753 C 105 1768 105 1838 105 1874" stroke="#ffb347" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><g class="KHQzLm4wOSAtJmd0OyB0Ni5uMjYpWzBd"><path d="M 1285.5 1148 C 1285.5 1186 1285.5 1206 1285.5 1221 C 1285.5 1236 1285.5 1256 1285.5 1271 C 1285.5 1286 1285.5 1312.599976 1285.5 1337.5 C 1285.5 1362.400024 1285.5 1395.599976 1285.5 1420.5 C 1285.5 1445.400024 1285.5 1472 1285.5 1487 C 1285.5 1502 1285.5 1522 1285.5 1537 C 1285.5 1552 1285.5 1578.599976 1285.5 1603.5 C 1285.5 1628.400024 1285.5 1661.599976 1285.5 1686.5 C 1285.5 1711.400024 1285.5 1738 1285.5 1753 C 1285.5 1768 1285.5 1838 1285.5 1874" stroke="#ffb347" fill="none" class="connection" stroke-width="2" marker-end="url(#mk-d2-2871472621-2595656870)" mask="url(#d2-2871472621)" /></g><mask id="d2-2871472621" maskUnits="userSpaceOnUse" x="-91" y="-111" width="2019" height="2186">
+<rect x="-91" y="-111" width="2019" height="2186" fill="white"></rect>
+
+</mask></svg></svg>
+
+</div></div>
+
+        <h2 id="decisions"><span class="num">07</span>Owner decisions (task 12): 24 open calls, one sitting</h2>
+        <p>Thirteen of the 20 open TODO rows wait on these. Each row names where the call is asked and where its consequence executes.</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Asked in</th><th>Executes in</th></tr></thead><tbody>
+<tr><td><strong>D1</strong></td><td>Close #6, or leave it for the manual-review box?</td><td>12.1</td><td>03.4</td></tr>
+<tr><td><strong>D2</strong></td><td>Constraint failures: keep fail-always under <code>enforcement: "audit"</code>, or honor audit?</td><td>12.1</td><td>13.2</td></tr>
+<tr><td><strong>D3</strong></td><td>v0.8.0 or v0.7.1; does <code>caller</code> drop <code>closer-missing</code> unconditionally?</td><td>12.1</td><td>05.1</td></tr>
+<tr><td><strong>D4</strong></td><td>erraudit in CI: advisory stage, gating stage, or human-run?</td><td>12.1</td><td>19.10</td></tr>
+<tr><td><strong>D5</strong></td><td>Is <code>Rejection</code> the right family for <code>gate.findings</code>?</td><td>12.2</td><td>13</td></tr>
+<tr><td><strong>D6</strong></td><td>errorfamily depth: codes only, or codes + What/Why/Fix templates?</td><td>12.2</td><td>19</td></tr>
+<tr><td><strong>D7</strong></td><td>#182 docs-gates tripwire: WARN or FAIL?</td><td>12.2</td><td>12.5</td></tr>
+<tr><td><strong>D8</strong></td><td>#184 two upload-only CI artifacts: consumer or drop?</td><td>12.2</td><td>21.6</td></tr>
+<tr><td><strong>D9</strong></td><td>#167: trash the local portfolio-io-insights.html?</td><td>12.3</td><td>12.6</td></tr>
+<tr><td><strong>D10</strong></td><td>#180: do BuildFlow's daemon pin-bump commits match intent?</td><td>12.3</td><td>16.3</td></tr>
+<tr><td><strong>D11</strong></td><td>Release cadence: cut now, or hold for the FP re-samples?</td><td>12.3</td><td>05.1</td></tr>
+<tr><td><strong>D12</strong></td><td>A read-face sibling in go-atomic-write, ever?</td><td>12.3</td><td>15.6</td></tr>
+<tr><td><strong>D13</strong></td><td>Audit the 64 concurrent audit-all verdicts, or trust the green gate?</td><td>12.3</td><td>26.4</td></tr>
+<tr><td><strong>D14</strong></td><td>#50 publish order (google/capslock filing)</td><td>12.3</td><td>27.1</td></tr>
+<tr><td><strong>D15</strong></td><td>Provision the Forgejo API token (#40)</td><td>12.4</td><td>17.1</td></tr>
+<tr><td><strong>D16</strong></td><td>Install the Renovate GitHub App (#174)</td><td>12.4</td><td>12.7</td></tr>
+<tr><td><strong>D17</strong></td><td>Bump the home-manager input (#143)</td><td>12.4</td><td>12.7</td></tr>
+<tr><td><strong>D18</strong></td><td>Forgejo visibility: stay private through burn-in, or flip (#42)?</td><td>12.4</td><td>17.4</td></tr>
+<tr><td><strong>D19</strong></td><td>Promotion routing verdict per rule (#172)</td><td>12.4</td><td>20.2</td></tr>
+<tr><td><strong>D20</strong></td><td>Read-shaped stat-then-open: exact idiom or generic clause?</td><td>12.4</td><td>15.6</td></tr>
+<tr><td><strong>D21</strong></td><td>Keep or revert the 13-WriteString <code>CUE()</code> builder</td><td>12.4</td><td>19</td></tr>
+<tr><td><strong>D22</strong></td><td>One registry doc for all errorfamily codes?</td><td>12.4</td><td>26.6</td></tr>
+<tr><td><strong>D23</strong></td><td>Does a nudge count without an upstream artifact (#63)?</td><td>12.4</td><td>27.5</td></tr>
+<tr><td><strong>D24</strong></td><td>Pilot ripple sweeps (InboxClean, gogenfilter): go?</td><td>12.4</td><td>25.1</td></tr>
+</tbody></table></div>
+
+        <h2 id="guardrails"><span class="num">08</span>Guardrails (anti-verschlimmbesserung)</h2>
+        <ol>
+          <li>Concurrent sessions are live (10 <code>crush -y</code> processes and 3 BuildFlow loops at planning time): run <code>pgrep -af "crush -y"</code> and <code>git status</code> before every shared-state edit (TODO_LIST.md, facts.cue, INVENTORY.md); re-read before each exact-match edit.</li>
+          <li>One train at a time: the release train checkpoints at CI-green; no tag before the run on THAT commit is green, no next train before tag + proxy + release are verified.</li>
+          <li>Edit, then <code>init --force</code>, then gate: the facts-freshness stage compares against the COMMITTED facts.cue, so a red there after your own edit clears once the daemon commits.</li>
+          <li>Content-verify every <code>-update</code>: a golden refresh is an auto-accepting recorder, not a test; grep the diff for the expected text.</li>
+          <li>TODO ledger: never put a <code>~~verdict~~</code> fragment on an open row (docs-gates purge eats it); strike whole rows and purge in the same sitting.</li>
+          <li>Historical reports and plans are annotated, never rewritten; verdicts go inline as <code>~~item~~ done at &lt;hash&gt;</code>.</li>
+          <li>Evidence outputs land in <code>docs/evidence/</code> with a provenance row, never in /tmp.</li>
+          <li>Never self-promote a detector rule: severity moves only on a measured FP rate at N of at least 30, routed to the owner.</li>
+          <li>Push only per the owner's call; the daemon commits, it never pushes.</li>
+        </ol>
+
+        <h2 id="errata"><span class="num">09</span>Errata: stale backlog rows corrected while planning</h2>
+        <p>Corrections belong to this plan, not to the historical reports. Rows that are done get struck in task 10; nobody re-dispatches them.</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Item</th><th>Verdict</th><th>Evidence (at 1c4db15)</th><th>Plan</th></tr></thead><tbody>
+<tr><td><strong>E1</strong></td><td>#133 go-finding run propertyBag</td><td>DONE upstream and consumed; the row still reads BLOCKED</td><td class="yes">go-finding v1.16.0 is a direct dependency (<code>go.mod</code>); CHANGELOG 0.7.0 documents the run propertyBag; go-finding#53 is CLOSED since 2026-11-23. Residual = BuildFlow pin at v0.5.1 (its <code>go.mod</code> line 191, in <code>/home/lars/projects/BuildFlow</code>)</td><td>10.1 + 16.1</td></tr>
+<tr><td><strong>E2</strong></td><td>#135 + #136 schema v1.3 session</td><td>CODE-COMPLETE, UNRELEASED, UNDOCUMENTED (the rows still read TODO)</td><td><code>internal/scaffold/schema.cue:40</code> accepts v1.3, <code>:104</code> carries <code>ownership</code>, <code>:127</code> the closed-ten enum; the 16th rule sits at <code>internal/check/check.go:60</code>. The v0.7.0 tag knew v1.2 only. <code>AGENTS.md:71</code> and <code>:97</code>, <code>docs/DOMAIN_LANGUAGE.md:51</code>, <code>FEATURES.md:67</code> are stale</td><td>04 + 05 + 10.1</td></tr>
+<tr><td><strong>E3</strong></td><td>#167 portfolio-io-insights.html</td><td>the file is no longer tracked</td><td><code>git ls-files portfolio-io-insights.html</code> is empty; <code>.gitignore:79</code> ignores it; the row's evidence (present at 89989d1) is stale. Remaining action: trash the local copy</td><td>12.6</td></tr>
+<tr><td><strong>E4</strong></td><td>12-06 f1 + f3 (commit, push)</td><td>commit and push halves are DONE; the CI-green half is NOT</td><td>HEAD 1c4db15 is on <code>origin</code> and <code>github</code> (0 ahead each, <code>git rev-list --count</code>). CI runs 47554499823, 47621409407, 47633598734 all end in failure</td><td>01-03</td></tr>
+<tr><td><strong>E5</strong></td><td>11-30 f6 (push both remotes)</td><td>DONE</td><td class="yes">same evidence as E4</td><td>-</td></tr>
+<tr><td><strong>E6</strong></td><td>11-30 f10 (stringscut hint)</td><td>moot</td><td class="yes">no <code>strings.Cut</code> call remains in <code>internal/extract/detectors_fn.go</code> at 1c4db15</td><td>-</td></tr>
+<tr><td><strong>E7</strong></td><td>11-22 f32 (close go-finding#53)</td><td>DONE</td><td class="yes"><code>gh issue view 53 -R LarsArtmann/go-finding</code> returns CLOSED, 2026-11-23</td><td>-</td></tr>
+<tr><td><strong>E8</strong></td><td>11-22 f42 (cadence ritual 2026-12-02)</td><td>NOT done and now overdue</td><td>pinned battery: <code>ARCHIVE-OVERDUE</code>, oldest unarchived report 2026-11-11 is 25 days old (threshold 21)</td><td>02.3 + 02.4</td></tr>
+<tr><td><strong>E9</strong></td><td>erraudit report f16 (AGENTS says four direct deps)</td><td>DONE</td><td class="yes"><code>AGENTS.md</code> names five direct dependencies</td><td>-</td></tr>
+<tr><td><strong>E10</strong></td><td>erraudit report f27 (daemon carried every file)</td><td>verified</td><td class="yes">working tree clean at 1c4db15 (<code>git status --short</code> empty)</td><td>-</td></tr>
+<tr><td><strong>E11</strong></td><td>ROADMAP Q5 + Q6 (implementation unscheduled)</td><td>stale</td><td class="yes">the v1.3 train is code-complete since 2026-11-22</td><td>04.7</td></tr>
+<tr><td><strong>E12</strong></td><td>FEATURES.md sweep stamp (2026-11-15, v0.5.1)</td><td>stale</td><td class="yes"><code>const version</code> is 0.7.0 (<code>cmd/io-surface/main.go:22</code>) with v1.3 unreleased</td><td>04.6</td></tr>
+<tr><td><strong>E13</strong></td><td>11-30 f45 (assert no baseline growth)</td><td>verified: none</td><td><code>docs/architecture/io-surface/baseline.cue</code> unchanged since 2026-11-06; self-check reports 2 baselined</td><td>-</td></tr>
+<tr><td><strong>E14</strong></td><td>#27 dnsblockd reverse mode</td><td>same work, sharper contract</td><td>the blocker now has a public issue with an acceptance test (GitHub #5) and a consumer issue (dnsblockd#57, OPEN)</td><td>06 + 07</td></tr>
+<tr><td><strong>E15</strong></td><td>docs-gates binary vs CI pin</td><td>tool divergence, not backlog drift</td><td>system binary <code>bfdefba</code> flags 71 unharvested items; the CI pin v0.3.1 flags 3 on the same tree</td><td>27.6 + 27.8</td></tr>
+<tr><td><strong>E16</strong></td><td>9 struck rows still in TODO_LIST.md</td><td>unpurged since 2026-11-22</td><td>#173, #170, #175, #176, #177, #181, #183, #178, #179; the battery tolerates them, the ledger should not carry them</td><td>10.2</td></tr>
+<tr><td><strong>E17</strong></td><td>erraudit policy anchor (binary ee8a415)</td><td>STALE: the binary moved</td><td><code>erraudit --version</code> prints 94c25a0 on 2026-12-06; the 11-22 reports measured the backlog of 11 on ee8a415, and their own rule says re-sweep on the next binary bump</td><td>19.10 + 16.6</td></tr>
+</tbody></table></div>
+
+        <footer class="footer">Generated 2026-12-06 &middot; Reviewed against io-surface 1c4db15 &middot; plan, not execution: no task above has been run
+        </footer>
+      </main>
+    </div>
+
+    <!-- Progressive-enhancement scrollspy. Nav still works without JS via anchor links. -->
+    <script>
+      (function () {
+        if (!("IntersectionObserver" in window)) return;
+        var nav = document.querySelector("[data-nav]");
+        if (!nav) return;
+        var links = nav.querySelectorAll('a[href^="#"]');
+        var ids = Array.from(links).map(function (l) {
+          return l.getAttribute("href").slice(1);
+        });
+        var sections = ids
+          .map(function (id) {
+            return document.getElementById(id);
+          })
+          .filter(Boolean);
+        if (!sections.length) return;
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                links.forEach(function (link) {
+                  link.classList.toggle(
+                    "active",
+                    link.getAttribute("href") === "#" + entry.target.id,
+                  );
+                });
+              }
+            });
+          },
+          { rootMargin: "-80px 0px -60% 0px", threshold: 0 },
+        );
+        sections.forEach(function (s) {
+          observer.observe(s);
+        });
+      })();
+    </script>
+  </body>
+</html>
