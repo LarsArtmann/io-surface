@@ -25,6 +25,7 @@ go build ./...                          # build
 go vet ./...                            # vet
 go test ./...                           # tests (fast, hermetic)
 gofmt -l .                              # must print NOTHING (CI gate, whole tree incl. testdata)
+erraudit lint ./... --max --disable generic_return   # strict error-coding audit (the recorded posture)
 go run ./cmd/io-surface check --root .  # SELF-HOSTING GATE (CI runs exactly this)
 go run ./cmd/io-surface render --root . # render must not crash (CI checks)
 go run ./cmd/io-surface lint --root .   # detector radar (report-only; CI emits SARIF artifact)
@@ -55,7 +56,10 @@ snapshot. Touching `.go` under `cmd/`/`internal/`: added an I/O call →
 `undeclared-site` (error, CI red) — declare it; moved lines →
 `location-drift` (info, does NOT fail CI). Refresh facts with
 `go run ./cmd/io-surface init --root . --force` — refreshes ONLY `facts.cue`
-(guarded by `TestWrite_ForceRefreshesFactsOnly`). Release protocol:
+(guarded by `TestWrite_ForceRefreshesFactsOnly`). Required working order:
+edit Go, then `go run ./cmd/io-surface init --root . --force` to refresh
+facts, then run the gate — the CI facts-freshness stage compares
+`init --force` output against the COMMITTED `facts.cue`. Release protocol:
 `docs/release-protocol.md` (0.x SemVer; version const in `cmd/io-surface/main.go`).
 
 ## Architecture
@@ -68,7 +72,7 @@ Data flow: `cmd/io-surface` (flag dispatch) → `internal/extract` (AST walk) �
 | `cmd/io-surface`      | cmdguard CLI, typed flag structs, exit codes 0/1/2 (`exitCode` in `main.go`), version const.                                                               |
 | `internal/extract`    | Hermetic AST walker (NO `go/packages` — Nix-sandbox-safe, `GOPROXY=off`); detectors: `observations.go` + `detectors.go` (10 rules), tables in `tables.go`. |
 | `internal/manifest`   | In-process CUE load (no `cue` binary); non-empty `violations` fails unification; sentinels `ErrNotInitialized`/`ErrEmpty`.                                 |
-| `internal/check`      | The bidirectional gate: 14 finding rules, exact-ID pairing first then canonical (`id-drift`).                                                              |
+| `internal/check`      | The bidirectional gate: 16 finding rules — newest `runtime-power-direct` (v1.3 advisory info) — exact-ID pairing first then canonical (`id-drift`).                                                              |
 | `internal/match`      | Receiver-insensitive ID canonicalization (`pkg.Type.Method` ≡ `pkg.Method`).                                                                               |
 | `internal/scaffold`   | `init` writer; `schema.cue` embedded — edit `internal/scaffold/schema.cue`, not deployed copies.                                                           |
 | `internal/render`     | Claims-aware markdown renderer; BEGIN/END doc embedding with `--check`.                                                                                    |
@@ -94,13 +98,19 @@ case. Type-fact resolution is out of scope BY DESIGN: such sites get
   prose. A new family = schema version bump.
 - `manifest.Dir` is the ONE manifest-dir constant; default scan dirs exist
   ONCE (`extract.DefaultDirs()`).
-- Schema is v1.2; the deployed copy (`docs/architecture/io-surface/schema.cue`)
-  stays byte-identical to `internal/scaffold/schema.cue` (hand-updated —
-  `init --force` never touches it); pilots own their copies.
-- Capability vocabulary: `#CapabilityName` enum in `schema.cue` + the closed
-  mapping in `internal/capability` (single source). New names = schema bump +
-  ROADMAP Q5. `capabilities.cue` written ONLY by `absorb`; the gate never runs
-  the engine. Capslock in CI installs with the repo's own Go toolchain.
+- Schema is v1.3 (it added the closed-ten capability vocabulary and the
+  `ownership` claim enum); the deployed copy
+  (`docs/architecture/io-surface/schema.cue`) stays byte-identical to
+  `internal/scaffold/schema.cue` (hand-updated — `init --force` never
+  touches it); pilots own their copies.
+- Capability vocabulary: the CLOSED TEN — `FILES`, `NETWORK`, `EXEC` plus the
+  runtime-power set `REFLECT`, `RUNTIME`, `SYSTEM_CALLS`, `UNSAFE_POINTER`,
+  `OPERATING_SYSTEM`, `READ_SYSTEM_STATE`, `MODIFY_SYSTEM_STATE` — via the
+  `#CapabilityName` enum in `schema.cue` + the closed mapping in
+  `internal/capability` (single source). New names = schema bump; ROADMAP Q5
+  is implemented in code (the advisory `runtime-power-direct` gate rule).
+  `capabilities.cue` written ONLY by `absorb`; the gate never runs the
+  engine. Capslock in CI installs with the repo's own Go toolchain.
 - Rule constants in `internal/check/check.go` are a stable contract (SARIF
   ruleIds, suppression keys) — renaming is breaking.
 - Extracted IDs/locations are **repo/root-relative**, fixture-verified.
@@ -128,6 +138,14 @@ case. Type-fact resolution is out of scope BY DESIGN: such sites get
   exitCode 0/1/2 table. Table-driven stdlib tests only, no mocks (hermetic).
   The sink is process-global and serial: never `t.Parallel()` a `runApp`
   test (the 2026-11-15 session trap — parallel faces interleave on one sink).
+- encoding/json/v2 decodes untagged nested struct fields case-sensitively
+  to zero values — read the real output before writing a decode struct
+  (this cost two debugging rounds on 2026-12-05).
+- Third-party seams are teachable through the tables rather than code
+  changes: `atomicwrite` (go-atomic-write) is the worked example — "the
+  atomic file-write seam. Its calls are file-write sites exactly like the
+  `os.WriteFile` calls they replace; `FingerprintFile` is the read half"
+  (`internal/extract/tables.go`).
 
 ## Sharp edges (current constraints)
 
@@ -203,6 +221,9 @@ case. Type-fact resolution is out of scope BY DESIGN: such sites get
   SDKs are to be used where useful); the 11 remaining stdlib-constructor
   functions are the measured migration backlog. Rationale:
   `docs/erraudit-policy.md`.
+- Detector messages name `github.com/larsartmann/go-atomic-write` as the
+  sanctioned fix for write shapes ONLY — deliberately never for read shapes
+  (the library has no read face).
 - Manifest editing: `facts.cue` is mechanical (regenerate, never hand-edit
   locations); `claims.cue`/`baseline.cue` are human judgment (never
   overwrite). `schema.cue` source of truth is `internal/scaffold/schema.cue`.
