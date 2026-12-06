@@ -433,7 +433,7 @@ func hasLabel(field *ast.Field, name string) bool {
 	return err == nil && label == name
 }
 
-// entryIndent renders a CUE list one item per line, closed at one indent
+// quotedLines renders a CUE list one item per line, closed at one indent
 // level above the items, the way the scaffold writes location lists.
 func quotedLines(itemIndent string, items []string) string {
 	var b strings.Builder
