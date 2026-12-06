@@ -1,4 +1,4 @@
-// schema.cue — the I/O surface manifest standard (io-surface/v1.2).
+// schema.cue — the I/O surface manifest standard (io-surface/v1.3).
 //
 // The manifest describes every production code location in this repository
 // that touches I/O: file system, embedded assets, databases, network
