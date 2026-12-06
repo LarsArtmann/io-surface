@@ -13,7 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Nothing yet.
+- `check` reports a manifest whose own `disciplines.cue` rules fire as a gate
+  report instead of an opaque load error: one `io-surface/manifest-validation`
+  error finding per violation (site id + rule message), emitted on stdout by
+  `--json`, `--format json` and `--format sarif` alike, with exit 1 — the
+  contract `check` already promised for validation failures. Before, stdout
+  stayed empty, the text went to stderr and the exit code was 2 (GitHub #6).
 
 ### Changed
 

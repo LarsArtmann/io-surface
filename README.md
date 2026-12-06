@@ -127,7 +127,8 @@ to warnings, so a repo's own recorded posture decides whether BuildFlow fails.
 Exit codes: `0` clean, `1` gate findings, `2` usage or internal error.
 
 With `--format json` (shorthand: `--json`), every gate outcome — clean,
-findings, or a manifest that fails validation (rule
+findings, or a manifest that fails validation — including one whose own
+`disciplines.cue` rules fire, reported as one violation per finding (rule
 `io-surface/manifest-validation`) — is a machine-parseable report on stdout:
 `{"stats": {...}, "findings": [...]}`. Usage/internal errors (exit 2) are
 not gate results and print to stderr. DECIDED 2026-11-15 (owner, TODO

@@ -76,6 +76,49 @@ violations: list.Concat([
 	}
 }
 
+// TestLoad_ConstraintErrorIsTyped pins what `check` relies on: a firing
+// disciplines.cue rule surfaces as *ConstraintError (violations attached,
+// ErrConstraints still matching) so the gate can report one finding per
+// violation instead of an opaque exit-2 error.
+func TestLoad_ConstraintErrorIsTyped(t *testing.T) {
+	dir := writeManifest(t, map[string]string{
+		"schema.cue": schemaBody,
+		"facts.cue": `package io_surface
+
+sites: "a.B": {location: ["a.go:1"], family: "file-read", facts: {call: []}}
+`,
+		"claims.cue": `package io_surface
+
+sites: "a.B": claims: {resource: "", trigger: "on startup"}
+`,
+		"disciplines.cue": `package io_surface
+
+import "list"
+
+violations: list.Concat([
+	[for siteID, site in sites if site.claims.resource == "" {
+		id:  siteID
+		msg: "no claims.resource"
+	}],
+])
+`,
+	})
+	_, err := Load(dir)
+	cErr, ok := errors.AsType[*ConstraintError](err)
+	if !ok {
+		t.Fatalf("want *ConstraintError, got %T: %v", err, err)
+	}
+	if !errors.Is(err, ErrConstraints) {
+		t.Errorf("errors.Is(err, ErrConstraints) = false for %T", err)
+	}
+	if cErr.Dir != dir || len(cErr.Violations) != 1 {
+		t.Errorf("dir/violations = %q / %+v", cErr.Dir, cErr.Violations)
+	}
+	if v := cErr.Violations[0]; v.ID != "a.B" || v.Msg != "no claims.resource" {
+		t.Errorf("violation = %+v", v)
+	}
+}
+
 // TestLoad_ConcatViolations_RealEntryFailsWithPaths pins the positive half of
 // the phantom guard: a genuinely firing concat rule reports id, msg, AND the
 // CUE element path.

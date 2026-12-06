@@ -6,7 +6,9 @@
 // at runtime and stays hermetic in a sandbox. Loading doubles as constraint
 // enforcement: a package whose `disciplines.cue` unifies a non-empty
 // `violations` list fails to build, so `Load` returns that error before any
-// check runs.
+// check runs. That error is a *ConstraintError: it still wraps
+// ErrConstraints, and it carries the violations so `check` can report them
+// as manifest-validation findings in every output format.
 package manifest
 
 import (
@@ -338,10 +340,12 @@ type Violation struct {
 
 var violationsPath = cue.ParsePath("violations")
 
-// constraintError reports failed manifest constraints. When the underlying
-// failure is a unification conflict the entries live in a non-default
-// conjunct, so violationEntries walks the operands; either way the user sees
-// the actual id/msg violations instead of CUE's "incompatible list lengths".
+// constraintError reports failed manifest constraints as a typed
+// *ConstraintError, so the gate can turn each violation into a finding
+// instead of printing an opaque error. When the underlying failure is a
+// unification conflict the entries live in a non-default conjunct, so
+// violationEntries walks the operands; either way the user sees the actual
+// id/msg violations instead of CUE's "incompatible list lengths".
 func constraintError(dir string, value cue.Value, uniErr error) error {
 	entries := violationEntries(value)
 	if len(entries) == 0 {
@@ -351,36 +355,18 @@ func constraintError(dir string, value cue.Value, uniErr error) error {
 
 		return fmt.Errorf("%w in %s: %v", ErrConstraints, dir, uniErr)
 	}
-	var b strings.Builder
-	_, _ = fmt.Fprintf(&b, "in %s", dir)
-	if uniErr != nil {
-		_, _ = fmt.Fprintf(&b, ": %v", uniErr)
-	}
-	_, _ = fmt.Fprintf(&b, " — %d constraint violation(s):", len(entries))
 	seen := map[string]bool{}
+	kept := entries[:0]
 	for _, v := range entries {
 		key := v.ID + "|" + v.Msg + "|" + v.Path
 		if seen[key] {
 			continue
 		}
 		seen[key] = true
-		where := ""
-		if v.Path != "" {
-			where = " (at " + v.Path + ")"
-		}
-		switch {
-		case v.ID != "":
-			_, _ = fmt.Fprintf(&b, "\n  - %s: %s%s", v.ID, v.Msg, where)
-		case v.Msg != "":
-			_, _ = fmt.Fprintf(&b, "\n  - %s%s", v.Msg, where)
-		default:
-			// id and msg both decode empty (a foreign violations schema):
-			// the CUE path is then the only locator the user has.
-			_, _ = fmt.Fprintf(&b, "\n  - constraint at %s", where)
-		}
+		kept = append(kept, v)
 	}
 
-	return fmt.Errorf("%w %s", ErrConstraints, b.String())
+	return &ConstraintError{Dir: dir, Violations: kept, Cause: uniErr}
 }
 
 // violationEntries recovers the actual violations from a value whose

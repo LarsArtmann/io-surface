@@ -5,8 +5,8 @@
 package io_surface
 
 audit: {
-	commit: "1d44065-dirty"
-	date:   "2026-11-30"
+	commit: "b0aba39-dirty"
+	date:   "2026-12-05"
 	claims: 24
 	method: "io-surface extract (AST, stdlib-only)"
 }
@@ -35,7 +35,7 @@ scope: {
 sites: {
 	"cmd/io-surface.applyDoc": {
 		location: [
-			"cmd/io-surface/commands.go:366",
+			"cmd/io-surface/commands.go:374",
 		]
 		family: "file-read"
 		facts: {
@@ -44,8 +44,8 @@ sites: {
 	}
 	"cmd/io-surface.runAbsorb": {
 		location: [
-			"cmd/io-surface/commands.go:229",
-			"cmd/io-surface/commands.go:258",
+			"cmd/io-surface/commands.go:237",
+			"cmd/io-surface/commands.go:266",
 		]
 		family: "file-write"
 		facts: {
@@ -54,7 +54,7 @@ sites: {
 	}
 	"cmd/io-surface.runRender": {
 		location: [
-			"cmd/io-surface/commands.go:330",
+			"cmd/io-surface/commands.go:338",
 		]
 		family: "file-write"
 		facts: {
@@ -63,7 +63,7 @@ sites: {
 	}
 	"cmd/io-surface.writeDocVerified": {
 		location: [
-			"cmd/io-surface/commands.go:351",
+			"cmd/io-surface/commands.go:359",
 		]
 		family: "file-write"
 		facts: {
@@ -147,7 +147,7 @@ sites: {
 	}
 	"internal/manifest.Load": {
 		location: [
-			"internal/manifest/manifest.go:255",
+			"internal/manifest/manifest.go:257",
 		]
 		family: "file-read"
 		facts: {
@@ -156,7 +156,7 @@ sites: {
 	}
 	"internal/manifest.Manifest.Validate": {
 		location: [
-			"internal/manifest/manifest.go:542",
+			"internal/manifest/manifest.go:528",
 		]
 		family: "file-read"
 		facts: {

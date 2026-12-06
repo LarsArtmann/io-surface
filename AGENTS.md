@@ -37,6 +37,9 @@ CI does not run golangci-lint (deliberate; waiver in `docs/errcheck-policy.md`);
 `dprint.json` covers non-Go files, unenforced. The `.gitignore` has a
 `>>> buildflow-managed >>>` block — never hand-edit inside those markers.
 
+- Plain `buildflow` is the canonical gate (`--dry-run --verbose` first); never overlap two
+  full BuildFlow runs (SQLITE_BUSY on every checkpoint).
+
 ## Remotes & publish
 
 `origin` = Forgejo (primary, private), `github` = `LarsArtmann/io-surface`

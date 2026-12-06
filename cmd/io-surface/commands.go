@@ -109,20 +109,28 @@ type absorbFlags struct {
 var stdout io.Writer = os.Stdout
 
 func runCheck(_ context.Context, root *rootFlags, flags checkFlags) error {
-	m, err := manifest.Load(manifestDir(root.Root, flags.Manifest))
-	if err != nil {
+	// A manifest whose own disciplines.cue rules fire is rejected by Load.
+	// It is not gated either — it must be fixed — but the caller still gets
+	// a report, one finding per violation, so --json holds here too.
+	var rep *check.Report
+	manifestPath := manifestDir(root.Root, flags.Manifest)
+	m, err := manifest.Load(manifestPath)
+	if cErr, ok := errors.AsType[*manifest.ConstraintError](err); ok {
+		rep = check.ConstraintReport(manifestPath, cErr.Violations)
+	} else if err != nil {
 		return err
 	}
 
 	// A manifest that fails validation is not gated — it must be fixed — but
 	// the caller still gets a full report, so --json holds for every gate
 	// outcome and the exit-code decision happens after emission, uniformly.
-	var rep *check.Report
-	if vErrs := m.Validate(); len(vErrs) > 0 {
-		rep = check.ValidationReport(m, vErrs)
-	} else {
-		if rep, err = check.Run(root.Root, m, check.Options{Advisory: flags.Advisory, Dirs: parseDirs(root.Dirs), Ignore: parseGlobs(root.Ignore), StrictDirs: flags.StrictDirs, StrictWeak: flags.StrictWeak}); err != nil {
-			return err
+	if rep == nil {
+		if vErrs := m.Validate(); len(vErrs) > 0 {
+			rep = check.ValidationReport(m, vErrs)
+		} else {
+			if rep, err = check.Run(root.Root, m, check.Options{Advisory: flags.Advisory, Dirs: parseDirs(root.Dirs), Ignore: parseGlobs(root.Ignore), StrictDirs: flags.StrictDirs, StrictWeak: flags.StrictWeak}); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -155,7 +163,7 @@ func runCheck(_ context.Context, root *rootFlags, flags checkFlags) error {
 	}
 
 	if rep.Failing() || (flags.Strict && rep.StrictWarnings(flags.AllowUnusedBaseline) > 0) {
-		if m.EnforcementPolicy() == manifest.EnforcementAudit && !flags.Enforce {
+		if m != nil && rep.Enforcement == manifest.EnforcementAudit && !flags.Enforce {
 			// Human-facing note: stdout in text mode, stderr in machine
 			// modes (the JSON/SARIF stdout contract must stay parseable).
 			note := fmt.Sprintf("io-surface: enforcement: audit — %d error(s) reported but not failing (the manifest records the policy; override with --enforce)\n", rep.Stats.Errors)

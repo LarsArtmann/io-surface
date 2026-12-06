@@ -171,6 +171,40 @@ type bucket struct {
 	extracted []*extract.Site
 }
 
+// ConstraintReport builds the report for a manifest whose disciplines.cue
+// rules fired: one error finding per violation under
+// RuleManifestValidation, so a constraint failure reaches JSON and SARIF
+// consumers exactly like a validation failure instead of dying inside
+// manifest loading with an opaque exit-2 error. Extraction is skipped for
+// the same reason as in ValidationReport: the manifest must be fixed first.
+// The enforcement policy is unknown at this point (the manifest did not
+// load), so the report carries none and the findings fail the gate.
+func ConstraintReport(dir string, violations []manifest.Violation) *Report {
+	rep := &Report{}
+	for _, v := range violations {
+		id := v.ID
+		if id == "" {
+			id = "manifest"
+		}
+		msg := v.Msg
+		if msg == "" {
+			msg = "manifest constraint violated"
+		}
+		if v.Path != "" {
+			msg += " (at " + v.Path + ")"
+		}
+		rep.add(Finding{
+			Rule:     RuleManifestValidation,
+			Severity: SeverityError,
+			ID:       id,
+			Location: dir,
+			Message:  msg,
+		})
+	}
+
+	return rep
+}
+
 // ValidationReport builds the report for a manifest that failed Validate.
 // Extraction is skipped on purpose: an invalid manifest must not be gated,
 // it must be fixed — but the caller still gets a full report so machine

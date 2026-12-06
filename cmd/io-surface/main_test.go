@@ -116,6 +116,122 @@ func TestRunCheck_ValidationFailureEmitsJSON(t *testing.T) {
 	}
 }
 
+// TestRunCheck_ConstraintFailureEmitsReport is the other machine-contract
+// half: a manifest whose own disciplines.cue rules fire (rejected inside
+// manifest.Load) must still produce a report on stdout for every machine
+// format — one manifest-validation error per violation, exit 1 — never an
+// empty stdout with the explanation on stderr and exit 2.
+func TestRunCheck_ConstraintFailureEmitsReport(t *testing.T) {
+	writeDisciplines := func(t *testing.T, root string) {
+		t.Helper()
+		body := `package io_surface
+
+import "list"
+
+violations: list.Concat([
+	for siteID, site in sites {
+		if site.family == "file-write" {
+			{id: siteID, msg: "raw file-write without the atomic-write discipline"}
+		},
+	},
+])
+`
+		if err := os.WriteFile(filepath.Join(root, scaffold.Dir, "disciplines.cue"), []byte(body), 0o644); err != nil {
+			t.Fatalf("write disciplines.cue: %v", err)
+		}
+	}
+	wantViolation := func(t *testing.T, findings []check.Finding) {
+		t.Helper()
+		if len(findings) == 0 {
+			t.Fatalf("no findings")
+		}
+		for _, f := range findings {
+			if f.Rule != check.RuleManifestValidation || f.Severity != check.SeverityError {
+				t.Errorf("finding %+v is not a %s error", f, check.RuleManifestValidation)
+			}
+			if !strings.Contains(f.Message, "atomic-write") || strings.Contains(f.ID, "manifest") || f.ID == "" {
+				t.Errorf("finding does not name the violating site and rule: %+v", f)
+			}
+		}
+	}
+
+	t.Run("json", func(t *testing.T) {
+		root := t.TempDir()
+		scaffoldFixture(t, root)
+		writeDisciplines(t, root)
+		for _, args := range [][]string{{"--json"}, {"--format", "json"}} {
+			out, err := runApp(t, append([]string{"check", "--root", root}, args...)...)
+			if !errors.Is(err, errFindings) {
+				t.Fatalf("%v: err = %v, want errFindings", args, err)
+			}
+			var rep check.Report
+			if uErr := json.Unmarshal([]byte(out), &rep); uErr != nil {
+				t.Fatalf("%v: stdout is not a JSON report: %v\nstdout: %s", args, uErr, out)
+			}
+			if rep.Stats.Errors != len(rep.Findings) {
+				t.Errorf("%v: stats %+v do not match %d findings", args, rep.Stats, len(rep.Findings))
+			}
+			wantViolation(t, rep.Findings)
+		}
+	})
+
+	t.Run("sarif", func(t *testing.T) {
+		root := t.TempDir()
+		scaffoldFixture(t, root)
+		writeDisciplines(t, root)
+		out, err := runApp(t, "check", "--root", root, "--format", "sarif")
+		if !errors.Is(err, errFindings) {
+			t.Fatalf("err = %v, want errFindings", err)
+		}
+		var doc struct {
+			Runs []struct {
+				Results []struct {
+					RuleID  string `json:"ruleId"`
+					Level   string `json:"level"`
+					Message struct {
+						Text string `json:"text"`
+					} `json:"message"`
+					Locations []struct {
+						PhysicalLocation struct {
+							ArtifactLocation struct {
+								URI string `json:"uri"`
+							} `json:"artifactLocation"`
+						} `json:"physicalLocation"`
+					} `json:"locations"`
+				} `json:"results"`
+			} `json:"runs"`
+		}
+		if uErr := json.Unmarshal([]byte(out), &doc); uErr != nil || len(doc.Runs) != 1 {
+			t.Fatalf("stdout is not a SARIF document: %v\nstdout: %s", uErr, out)
+		}
+		results := doc.Runs[0].Results
+		if len(results) == 0 {
+			t.Fatalf("no SARIF results:\n%s", out)
+		}
+		for _, r := range results {
+			if r.RuleID != check.RuleManifestValidation || r.Level != "error" || !strings.Contains(r.Message.Text, "atomic-write") {
+				t.Errorf("unexpected SARIF result: %+v", r)
+			}
+			if len(r.Locations) != 1 || r.Locations[0].PhysicalLocation.ArtifactLocation.URI == "" {
+				t.Errorf("result has no artifact anchor: %+v", r)
+			}
+		}
+	})
+
+	t.Run("text", func(t *testing.T) {
+		root := t.TempDir()
+		scaffoldFixture(t, root)
+		writeDisciplines(t, root)
+		out, err := runApp(t, "check", "--root", root)
+		if !errors.Is(err, errFindings) {
+			t.Fatalf("err = %v, want errFindings", err)
+		}
+		if !strings.Contains(out, check.RuleManifestValidation) || !strings.Contains(out, "atomic-write") {
+			t.Errorf("text report lacks the violations:\n%s", out)
+		}
+	})
+}
+
 // TestRunCheck_CleanEmitsJSON locks the other half of the contract: a clean
 // gate under --json parses as a report with zero errors.
 func TestRunCheck_CleanEmitsJSON(t *testing.T) {
