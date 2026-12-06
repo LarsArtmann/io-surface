@@ -21,15 +21,15 @@ CI fails when this block goes stale (`render --doc … --check`).
 
 | Site                                         | Location                            | Resource                                                  | Trigger                                  | Discipline | Crit | Durab |
 | -------------------------------------------- | ----------------------------------- | --------------------------------------------------------- | ---------------------------------------- | ---------- | ---- | ----- |
-| `cmd/io-surface.applyDoc`                    | `cmd/io-surface/commands.go:366`    | —                                                         | —                                        | —          | —    | —     |
+| `cmd/io-surface.applyDoc`                    | `cmd/io-surface/commands.go:374`    | —                                                         | —                                        | —          | —    | —     |
 | `internal/absorb.ModulePath`                 | `internal/absorb/absorb.go:80`      | go.mod of the analyzed repo                               | every absorb run without --module        | —          | —    | —     |
 | `internal/check.symbolVisible`               | `internal/check/location.go:29`     | —                                                         | —                                        | —          | —    | —     |
 | `internal/extract.extractor.collectSeamDecl` | `internal/extract/extract.go:171`   | candidate Go source files during the seam-collection pass | pass A of every two-pass extraction walk | bounded    | —    | —     |
 | `internal/extract.extractor.parseFile`       | `internal/extract/extract.go:234`   | —                                                         | —                                        | —          | —    | —     |
 | `internal/extract.extractor.walk`            | `internal/extract/extract.go:94`    | —                                                         | —                                        | —          | —    | —     |
 | `internal/extract.runExtract`                | `internal/extract/tables.go:104`    | —                                                         | —                                        | —          | —    | —     |
-| `internal/manifest.Load`                     | `internal/manifest/manifest.go:255` | —                                                         | —                                        | —          | —    | —     |
-| `internal/manifest.Manifest.Validate`        | `internal/manifest/manifest.go:542` | —                                                         | —                                        | —          | —    | —     |
+| `internal/manifest.Load`                     | `internal/manifest/manifest.go:257` | —                                                         | —                                        | —          | —    | —     |
+| `internal/manifest.Manifest.Validate`        | `internal/manifest/manifest.go:528` | —                                                         | —                                        | —          | —    | —     |
 
 ### Judgments
 
@@ -40,9 +40,9 @@ CI fails when this block goes stale (`render --doc … --check`).
 
 | Site                               | Location                                 | Resource                                     | Trigger                                             | Discipline   | Crit | Durab |
 | ---------------------------------- | ---------------------------------------- | -------------------------------------------- | --------------------------------------------------- | ------------ | ---- | ----- |
-| `cmd/io-surface.runAbsorb`         | `cmd/io-surface/commands.go:229`         | Capslock JSON report passed via --capslock   | every `io-surface absorb` run                       | bounded      | —    | —     |
-| `cmd/io-surface.runRender`         | `cmd/io-surface/commands.go:330`         | —                                            | —                                                   | —            | —    | —     |
-| `cmd/io-surface.writeDocVerified`  | `cmd/io-surface/commands.go:351`         | inventory doc (--doc FILE), in-place rewrite | every `io-surface render --doc` apply (not --check) | atomic-write | —    | —     |
+| `cmd/io-surface.runAbsorb`         | `cmd/io-surface/commands.go:237`         | Capslock JSON report passed via --capslock   | every `io-surface absorb` run                       | bounded      | —    | —     |
+| `cmd/io-surface.runRender`         | `cmd/io-surface/commands.go:338`         | —                                            | —                                                   | —            | —    | —     |
+| `cmd/io-surface.writeDocVerified`  | `cmd/io-surface/commands.go:359`         | inventory doc (--doc FILE), in-place rewrite | every `io-surface render --doc` apply (not --check) | atomic-write | —    | —     |
 | `internal/manifest.AppendBaseline` | `internal/manifest/baseline_write.go:41` | baseline.cue of the manifest being edited    | every `io-surface baseline add` run                 | —            | —    | —     |
 | `internal/scaffold.Write`          | `internal/scaffold/scaffold.go:61`       | —                                            | —                                                   | —            | —    | —     |
 
