@@ -170,7 +170,7 @@ both remotes** through `c5fb7b6`.
 17. Ask the N19 Q1–Q4 batch (ONE question call): first blocking gate, flake timing, weak-tier `--strict-weak`, binary-blob purge.
 18. Record N19 outcomes in ROADMAP Q1–Q4.
 19. N22 wrap: annotate the superb-remainder plan (done/partial/blocked per N-ID).
-20. N22: final docs-gates + full gates + push both remotes + confirm CI green at HEAD.
+20. ~~N22: final docs-gates + full gates + push both remotes + confirm CI green at HEAD.~~ done — v0.5.1 cut and pushed 2026-11-08 (tag v0.5.1 at 8d25580); the follow-up report 2026-11-08_16-50 records the gates green
 21. pkg.go.dev v0.5.0 re-check (200 + Latest badge) — the N7 tail.
 22. Watch InboxClean CI on `24c48a9e`; confirm the v0.5.0 gate runs green there.
 23. Create the v0.5.0 GitHub Release object (`gh release create` with the CHANGELOG excerpt) — release protocol's last artifact.
