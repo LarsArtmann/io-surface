@@ -72,7 +72,7 @@ Data flow: `cmd/io-surface` (flag dispatch) → `internal/extract` (AST walk) �
 | `cmd/io-surface`      | cmdguard CLI, typed flag structs, exit codes 0/1/2 (`exitCode` in `main.go`), version const.                                                               |
 | `internal/extract`    | Hermetic AST walker (NO `go/packages` — Nix-sandbox-safe, `GOPROXY=off`); detectors: `observations.go` + `detectors.go` (10 rules), tables in `tables.go`. |
 | `internal/manifest`   | In-process CUE load (no `cue` binary); non-empty `violations` fails unification; sentinels `ErrNotInitialized`/`ErrEmpty`.                                 |
-| `internal/check`      | The bidirectional gate: 16 finding rules — newest `runtime-power-direct` (v1.3 advisory info) — exact-ID pairing first then canonical (`id-drift`).|       |
+| `internal/check`      | The bidirectional gate: 16 finding rules — newest `runtime-power-direct` (v1.3 advisory info) — exact-ID pairing first then canonical (`id-drift`).        |
 | `internal/match`      | Receiver-insensitive ID canonicalization (`pkg.Type.Method` ≡ `pkg.Method`).                                                                               |
 | `internal/scaffold`   | `init` writer; `schema.cue` embedded — edit `internal/scaffold/schema.cue`, not deployed copies.                                                           |
 | `internal/render`     | Claims-aware markdown renderer; BEGIN/END doc embedding with `--check`.                                                                                    |
