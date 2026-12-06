@@ -123,33 +123,50 @@ package io_surface
 sites: {
 `)
 	for _, s := range sites {
-		family := s.Family()
-		if family == "" {
-			continue // weak-tier token with no family hint; advisory only
-		}
-		_, _ = fmt.Fprintf(&b, "\t%q: {\n", s.ID)
-		b.WriteString("\t\tlocation: [\n")
-		for _, loc := range s.Locations {
-			_, _ = fmt.Fprintf(&b, "\t\t\t%q,\n", loc)
-		}
-		b.WriteString("\t\t]\n")
-		_, _ = fmt.Fprintf(&b, "\t\tfamily: %q\n", family)
-		b.WriteString("\t\tfacts: {\n")
-		if len(s.Calls) > 0 {
-			quoted := make([]string, len(s.Calls))
-			for i, c := range s.Calls {
-				quoted[i] = fmt.Sprintf("%q", c)
-			}
-			_, _ = fmt.Fprintf(&b, "\t\t\tcall: [%s]\n", strings.Join(quoted, ", "))
-		}
-		if s.Testinfra {
-			b.WriteString("\t\t\ttestinfra: true\n")
-		}
-		b.WriteString("\t\t}\n\t}\n")
+		writeSiteEntry(&b, s)
 	}
 	b.WriteString("}\n")
 
 	return []byte(b.String())
+}
+
+// writeSiteEntry renders one entry of the sites struct exactly as the
+// committed snapshot carries it: the id, its locations, the family and the
+// facts the extractor saw. It is the single renderer for both the bare
+// scaffold and the manifest-first refresh, so a refreshed entry and a freshly
+// written one cannot drift apart. Sites with no family write nothing: they
+// are the weak tier (a token hit without a family hint), advisory only, so
+// they do not belong in the committed snapshot.
+func writeSiteEntry(b *strings.Builder, s *extract.Site) {
+	family := s.Family()
+	if family == "" {
+		return // weak-tier token with no family hint; advisory only
+	}
+	_, _ = fmt.Fprintf(b, "\t%q: {\n", s.ID)
+	b.WriteString("\t\tlocation: [\n")
+	for _, loc := range s.Locations {
+		_, _ = fmt.Fprintf(b, "\t\t\t%q,\n", loc)
+	}
+	b.WriteString("\t\t]\n")
+	_, _ = fmt.Fprintf(b, "\t\tfamily: %q\n", family)
+	b.WriteString("\t\tfacts: {\n")
+	if len(s.Calls) > 0 {
+		b.WriteString("\t\t\tcall: " + quotedList(s.Calls) + "\n")
+	}
+	if s.Testinfra {
+		b.WriteString("\t\t\ttestinfra: true\n")
+	}
+	b.WriteString("\t\t}\n\t}\n")
+}
+
+// quotedList renders a CUE inline list of quoted strings, e.g. ["a", "b"].
+func quotedList(items []string) string {
+	quoted := make([]string, len(items))
+	for i, c := range items {
+		quoted[i] = fmt.Sprintf("%q", c)
+	}
+
+	return "[" + strings.Join(quoted, ", ") + "]"
 }
 
 // claimsCUE renders the empty, documented judgment file.
