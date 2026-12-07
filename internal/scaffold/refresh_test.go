@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -17,106 +19,653 @@ import (
 	"github.com/larsartmann/io-surface/internal/extract"
 )
 
-func tmpSite(id, family string, locs, calls []string) *extract.Site {
+// The refresh tests pin the contract of RefreshFacts (issue #5): a refresh
+// seeds from the committed facts.cue and keeps every byte it does not have
+// to change. Every case is written as CUE text so the table reads as the
+// specification of the resulting file.
+
+const (
+	refreshDate   = "2026-12-07"
+	refreshCommit = "fff000"
+
+	// packageClause opens every facts.cue the scaffold writes.
+	packageClause = "package io_surface\n\n"
+
+	// committedAudit is the audit block of a file refreshed long ago. The
+	// method value is a literal, so a refresh regenerates it too.
+	committedAudit = `audit: {
+	commit: "old"
+	date:   "2020-01-01"
+	claims: 3
+	method: "hand"
+}`
+
+	committedEnforcement = `enforcement: "gate"`
+
+	// committedScope is a hand-written scope, not the scaffold default.
+	committedScope = `scope: {
+	in: ["custom in"]
+	out: ["custom out"]
+}`
+
+	// committedRead is an entry the extractor still reports.
+	committedRead = `	"a.Read": {
+		location: [
+			"a.go:1",
+			"a.go:2",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.ReadFile"]
+		}
+	}
+`
+)
+
+// refreshedAudit is committedAudit after a refresh that saw claims locations.
+func refreshedAudit(claims int) string {
+	return fmt.Sprintf(`audit: {
+	commit: %q
+	date:   %q
+	claims: %d
+	method: %q
+}`, refreshCommit, refreshDate, claims, auditMethod)
+}
+
+// sitesFile assembles a facts.cue: package clause, audit block, then the
+// committed enforcement and scope when keep is set, then the sites struct.
+// A dropped top-level field takes its line only, so the blank lines that
+// separated the blocks remain.
+func sitesFile(audit, sites string, keep bool) string {
+	b := packageClause + audit + "\n\n"
+	if keep {
+		b += committedEnforcement + "\n\n" + committedScope + "\n\n"
+	} else {
+		b += "\n\n"
+	}
+	return b + "sites: {\n" + sites + "}\n"
+}
+
+// refreshSite is one extracted site handed to RefreshFacts.
+func refreshSite(id, family string, locs, calls []string) *extract.Site {
 	return &extract.Site{ID: id, Locations: locs, Calls: calls, Families: []string{family}}
 }
 
-func TestTmpRefresh(t *testing.T) {
-	existing := factsCUE([]*extract.Site{tmpSite("a.B", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, "2020-01-01", "aaa")
-	existing = bytes.Replace(existing, []byte("\t\"a.B\": {\n"), []byte("\t\"a.B\": {\n\t\textractable: false\n"), 1)
-	existing = bytes.Replace(existing, []byte("}\n\nsites: {"), []byte("}\n\nsites: {\n\t\"z.Declared\": {\n\t\textractable: false\n\t\tclaims: resource: \"x\"\n\t}\n"), 1)
-	// missing audit subfield, one-line facts
-	sites := []*extract.Site{
-		tmpSite("a.B", "file-read", []string{"a.go:2", "a.go:3"}, []string{"os.ReadFile", "os.Stat"}),
-		tmpSite("n.New", "ipc-subprocess", []string{"n.go:9"}, nil),
-		tmpSite("weak", "", []string{"w.go:1"}, nil),
+// scaffoldEntry renders one entry the way factsCUE writes it.
+func scaffoldEntry(s *extract.Site) string {
+	var b strings.Builder
+	writeSiteEntry(&b, s)
+	return b.String()
+}
+
+func TestRefreshFacts(t *testing.T) {
+	reported := refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})
+	moved := refreshSite("a.Read", "file-read", []string{"a.go:9"}, []string{"os.Stat", "os.ReadFile"})
+	scopeSibling := []byte("package io_surface\n\nscope: {\n\tin: [\"the sibling wins\"]\n}\n")
+	enforcementSibling := []byte("package io_surface\n\nenforcement: \"audit\"\n")
+
+	tests := []struct {
+		name     string
+		existing string
+		sites    []*extract.Site
+		siblings [][]byte
+		want     string
+	}{
+		{
+			name: "blind site with inline claims survives byte for byte",
+			existing: sitesFile(committedAudit, committedRead+`	"z.Declared": {
+		extractable: false
+		claims: resource: "timer wheel"
 	}
-	out, err := RefreshFacts(existing, sites, "2026-12-06", "fff", [][]byte{[]byte("package io_surface\nscope: in: [\"x\"]\n")})
-	if err != nil {
-		t.Fatal(err)
+`, true),
+			sites: []*extract.Site{reported},
+			want: sitesFile(refreshedAudit(1), committedRead+`	"z.Declared": {
+		extractable: false
+		claims: resource: "timer wheel"
 	}
-	t.Log("\n" + string(out))
-	out2, err := RefreshFacts(out, sites, "2026-12-06", "fff", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if idempotent := bytes.Equal(out2, out); !idempotent {
-		t.Errorf("not idempotent:\n%s", out2)
-	}
-	// audit-only diff on the second pass
-	out3, err := RefreshFacts(out, sites, "2026-12-07", "ggg", nil)
-	if err != nil || !bytes.Contains(out3, []byte("date:   \"2026-12-07\"")) || bytes.Contains(out3, []byte("scope: {\n\tin: [\"x\"]")) {
-		t.Errorf("audit/date refresh wrong: %v\n%s", err, out3)
-	}
-	for _, bad := range [][]byte{[]byte("sites: {"), []byte("sites: 3"), nil, []byte("package io_surface")} {
-		_, err := RefreshFacts(bad, sites, "d", "c", nil)
-		if !errors.Is(err, ErrFactsUnreadable) || errorfamily.Code(err) != "init.facts-unreadable" {
-			t.Errorf("bad %q: %v", bad, err)
+`, true),
+		},
+		{
+			name: "comment above a refreshed entry survives",
+			existing: sitesFile(committedAudit, `	// a.Read is the only reader; keep it single-purpose.
+`+committedRead, true),
+			sites: []*extract.Site{moved},
+			want: sitesFile(refreshedAudit(1), `	// a.Read is the only reader; keep it single-purpose.
+	"a.Read": {
+		location: [
+			"a.go:9",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.Stat", "os.ReadFile"]
 		}
 	}
-	if _, err := RefreshFacts(existing, sites, "d", "c", [][]byte{[]byte("scope: {")}); errorfamily.Code(err) != "init.sibling-unreadable" {
-		t.Errorf("sibling: %v", err)
+`, true),
+		},
+		{
+			name: "reported entry gets fresh location and calls, other fields stay",
+			existing: sitesFile(committedAudit, `	"a.Read": {
+		location: [
+			"a.go:1",
+			"a.go:2",
+		]
+		family: "file-read"
+		extractable: true
+		facts: {
+			call: ["os.ReadFile"]
+			testinfra: true
+		}
+	}
+`, true),
+			sites: []*extract.Site{moved},
+			want: sitesFile(refreshedAudit(1), `	"a.Read": {
+		location: [
+			"a.go:9",
+		]
+		family: "file-read"
+		extractable: true
+		facts: {
+			call: ["os.Stat", "os.ReadFile"]
+			testinfra: true
+		}
+	}
+`, true),
+		},
+		{
+			name: "entry without location gains one",
+			existing: sitesFile(committedAudit, `	"a.Read": {
+		family: "file-read"
+	}
+`, true),
+			sites: []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:9"}, nil)},
+			want: sitesFile(refreshedAudit(1), `	"a.Read": {
+		family: "file-read"
+		location: [
+			"a.go:9",
+		]
+	}
+`, true),
+		},
+		{
+			name: "entry without facts gains the block, facts without call gains the line",
+			existing: sitesFile(committedAudit, `	"a.Nofacts": {
+		location: [
+			"a.go:1",
+		]
+		family: "file-read"
+	}
+	"a.Nocall": {
+		location: [
+			"b.go:1",
+		]
+		family: "file-write"
+		facts: {
+			testinfra: true
+		}
+	}
+`, true),
+			sites: []*extract.Site{
+				refreshSite("a.Nofacts", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"}),
+				refreshSite("a.Nocall", "file-write", []string{"b.go:1"}, []string{"atomicwrite.WriteWithPerm"}),
+			},
+			want: sitesFile(refreshedAudit(2), `	"a.Nofacts": {
+		location: [
+			"a.go:1",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.ReadFile"]
+		}
+	}
+	"a.Nocall": {
+		location: [
+			"b.go:1",
+		]
+		family: "file-write"
+		facts: {
+			testinfra: true
+			call: ["atomicwrite.WriteWithPerm"]
+		}
+	}
+`, true),
+		},
+		{
+			name: "entry whose calls vanished loses its call line",
+			existing: sitesFile(committedAudit, `	"a.Read": {
+		location: [
+			"a.go:1",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.ReadFile"]
+		}
+	}
+`, true),
+			sites: []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, nil)},
+			want: sitesFile(refreshedAudit(1), `	"a.Read": {
+		location: [
+			"a.go:1",
+		]
+		family: "file-read"
+		facts: {
+		}
+	}
+`, true),
+		},
+		{
+			name:     "undeclared site is appended in the scaffold rendering, weak site is not",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites: []*extract.Site{
+				reported,
+				refreshSite("n.New", "ipc-subprocess", []string{"n.go:9"}, []string{"exec.Command"}),
+				refreshSite("weak.Token", "", []string{"w.go:1"}, nil),
+			},
+			want: sitesFile(refreshedAudit(2), committedRead+
+				scaffoldEntry(refreshSite("n.New", "ipc-subprocess", []string{"n.go:9"}, []string{"exec.Command"})), true),
+		},
+		{
+			name:     "hand-written scope and enforcement stay without a sibling",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			want:     sitesFile(refreshedAudit(1), committedRead, true),
+		},
+		{
+			name:     "scope yields to a sibling, enforcement stays",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			siblings: [][]byte{scopeSibling},
+			want:     packageClause + refreshedAudit(1) + "\n\n" + committedEnforcement + "\n\n\nsites: {\n" + committedRead + "}\n",
+		},
+		{
+			name:     "enforcement yields to a sibling, scope stays",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			siblings: [][]byte{enforcementSibling},
+			want:     packageClause + refreshedAudit(1) + "\n\n\n" + committedScope + "\n\nsites: {\n" + committedRead + "}\n",
+		},
+		{
+			name:     "scope and enforcement yield to siblings, a sibling without either is fine",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			siblings: [][]byte{[]byte("package io_surface\n\nsites: \"a.Read\": claims: resource: \"x\"\n"), scopeSibling, enforcementSibling},
+			want:     sitesFile(refreshedAudit(1), committedRead, false),
+		},
+		{
+			name: "audit carries the new commit, date, location count and method; a missing sub-field is appended",
+			existing: sitesFile("audit: {\n\tcommit: \"old\"\n}", committedRead, true),
+			sites:    []*extract.Site{moved},
+			want: sitesFile(`audit: {
+	commit: "fff000"
+	date:   "2026-12-07"
+	claims: 1
+	method: "io-surface extract (AST, stdlib-only)"
+}`, `	"a.Read": {
+		location: [
+			"a.go:9",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.Stat", "os.ReadFile"]
+		}
+	}
+`, true),
+		},
+		{
+			name:     "hand-written audit method expression is a declaration and stays",
+			existing: sitesFile("audit: {\n\tcommit: \"old\"\n\tdate:   \"2020-01-01\"\n\tclaims: 3\n\tmethod: \"hand\" + \"written\"\n}", committedRead, true),
+			sites:    []*extract.Site{reported},
+			want: sitesFile(`audit: {
+	commit: "fff000"
+	date:   "2026-12-07"
+	claims: 1
+	method: "hand" + "written"
+}`, committedRead, true),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := RefreshFacts([]byte(tc.existing), tc.sites, refreshDate, refreshCommit, tc.siblings)
+			if err != nil {
+				t.Fatalf("RefreshFacts() error: %v", err)
+			}
+			if string(got) != tc.want {
+				t.Errorf("RefreshFacts() text differs from the specification\n%s", textDiff(tc.want, string(got)))
+			}
+		})
 	}
 }
 
-func TestTmpRoundTripOwnManifest(t *testing.T) {
-	existing, err := os.ReadFile("../../docs/architecture/io-surface/facts.cue")
-	if err != nil {
-		t.Fatal(err)
-	}
-	f, err := parser.ParseFile("facts.cue", existing)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sites []*extract.Site
-	ast.Walk(f, func(n ast.Node) bool {
-		field, ok := n.(*ast.Field)
-		if !ok {
-			return true
+// textDiff describes where two CUE texts diverge: the first differing line
+// of each, then both texts.
+func textDiff(want, got string) string {
+	wl, gl := strings.Split(want, "\n"), strings.Split(got, "\n")
+	where := "texts differ in length only"
+	for i := 0; i < len(wl) || i < len(gl); i++ {
+		var w, g string
+		if i < len(wl) {
+			w = wl[i]
 		}
-		if name, _, _ := ast.LabelName(field.Label); name != "sites" {
-			return true
+		if i < len(gl) {
+			g = gl[i]
 		}
-		body := field.Value.(*ast.StructLit)
-		for _, d := range body.Elts {
-			e := d.(*ast.Field)
-			id, _, _ := ast.LabelName(e.Label)
-			st := e.Value.(*ast.StructLit)
-			s := &extract.Site{ID: id}
-			lit := fieldOf(st, "location").Value.(*ast.ListLit)
-			for _, el := range lit.Elts {
-				s.Locations = append(s.Locations, strings.Trim(el.(*ast.BasicLit).Value, `"`))
-			}
-			fl := fieldOf(st, "facts")
-			if fl != nil {
-				if c := fieldOf(fl.Value.(*ast.StructLit), "call"); c != nil {
-					for _, el := range c.Value.(*ast.ListLit).Elts {
-						s.Calls = append(s.Calls, strings.Trim(el.(*ast.BasicLit).Value, `"`))
-					}
-				}
-			}
-			s.Families = []string{"x"}
-			sites = append(sites, s)
+		if w != g {
+			where = fmt.Sprintf("first difference at line %d:\n want: %q\n  got: %q", i+1, w, g)
+			break
 		}
-		return false
-	}, nil)
-	if len(sites) < 10 {
-		t.Fatalf("only %d sites", len(sites))
 	}
-	out, err := RefreshFacts(existing, sites, "2026-12-05", "b0aba39-dirty", nil)
+	return where + "\n--- want ---\n" + want + "--- got ---\n" + got
+}
+
+// TestRefreshFacts_MissingAuditBlockIsInserted pins that a facts.cue without
+// an audit block gets one right after the package clause, rendered the way
+// a bare scaffold renders it.
+func TestRefreshFacts_MissingAuditBlockIsInserted(t *testing.T) {
+	existing := "package io_surface\n\nsites: {\n" + committedRead + "}\n"
+	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + committedRead + "}\n"
+	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("RefreshFacts() error: %v", err)
 	}
-	if !bytes.Equal(out, existing) {
-		_ = os.WriteFile("/tmp/facts_refresh.cue", out, 0o644)
-		cmd := exec.Command("diff", "-u", "../../docs/architecture/io-surface/facts.cue", "/tmp/facts_refresh.cue")
-		d, _ := cmd.CombinedOutput()
-		fmt.Print(string(d)[:min(len(d), 1500)])
-		t.Fatal("byte identity failed")
-	}
-	sib, _ := os.ReadFile("../../docs/architecture/io-surface/claims.cue")
-	out2, err := RefreshFacts(existing, sites, "2026-12-05", "b0aba39-dirty", [][]byte{sib, []byte("package io_surface\nenforcement: \"audit\"\n")})
-	if err != nil || bytes.Contains(out2, []byte("enforcement:")) || !bytes.Contains(out2, []byte("scope: {")) {
-		t.Fatalf("enforcement removal: %v", err)
+	if string(got) != want {
+		t.Errorf("RefreshFacts() text differs from the specification\n%s", textDiff(want, string(got)))
 	}
 }
+
+// TestRefreshFacts_IdempotentApartFromAuditStamp pins that a second refresh
+// over an already fresh file changes nothing, and that a later refresh with
+// a new stamp changes the audit block only.
+func TestRefreshFacts_IdempotentApartFromAuditStamp(t *testing.T) {
+	existing := sitesFile(committedAudit, committedRead, true)
+	sites := []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}
+
+	fresh, err := RefreshFacts([]byte(existing), sites, refreshDate, refreshCommit, nil)
+	if err != nil {
+		t.Fatalf("first refresh: %v", err)
+	}
+	again, err := RefreshFacts(fresh, sites, refreshDate, refreshCommit, nil)
+	if err != nil {
+		t.Fatalf("second refresh: %v", err)
+	}
+	if !bytes.Equal(again, fresh) {
+		t.Errorf("refreshing an already fresh file changed it\n%s", textDiff(string(fresh), string(again)))
+	}
+
+	later, err := RefreshFacts(fresh, sites, "2027-01-01", "111111", nil)
+	if err != nil {
+		t.Fatalf("later refresh: %v", err)
+	}
+	if a, b := withoutAuditStamp(fresh), withoutAuditStamp(later); a != b {
+		t.Errorf("a new stamp changed more than the audit block\n%s", textDiff(a, b))
+	}
+	if want := "\tcommit: \"111111\"\n\tdate:   \"2027-01-01\""; !strings.Contains(string(later), want) {
+		t.Errorf("later refresh did not stamp the new commit and date:\n%s", later)
+	}
+}
+
+// auditStampLine matches the four audit fields of a facts.cue; site fields
+// sit one indent deeper and never match.
+var auditStampLine = regexp.MustCompile(`(?m)^\t(commit|date|claims|method):[^\n]*`)
+
+// withoutAuditStamp blanks the audit values, so two files that differ only
+// in their stamp compare equal.
+func withoutAuditStamp(src []byte) string {
+	return auditStampLine.ReplaceAllString(string(src), "\t$1: -")
+}
+
+func TestRefreshFacts_UnreadableFactsIsAnError(t *testing.T) {
+	sites := []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, nil)}
+	tests := []struct {
+		name     string
+		existing string
+	}{
+		{name: "unterminated struct", existing: "package io_surface\n\nsites: {\n"},
+		{name: "sites is not a struct", existing: "package io_surface\n\nsites: 3\n"},
+		{name: "no sites field", existing: "package io_surface\n\naudit: {}\n"},
+		{name: "empty file", existing: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := RefreshFacts([]byte(tc.existing), sites, refreshDate, refreshCommit, nil)
+			if !errors.Is(err, ErrFactsUnreadable) {
+				t.Fatalf("RefreshFacts() error = %v, want one wrapping ErrFactsUnreadable", err)
+			}
+			if code := errorfamily.Code(err); code != codeFactsUnreadable {
+				t.Errorf("error code = %q, want %q", code, codeFactsUnreadable)
+			}
+			// No fallback to bare regeneration: nothing is returned, because
+			// a bare regeneration would drop every declared-but-blind site.
+			if got != nil {
+				t.Errorf("RefreshFacts() returned %q alongside the error", got)
+			}
+		})
+	}
+}
+
+func TestRefreshFacts_UnreadableSiblingIsAnError(t *testing.T) {
+	existing := sitesFile(committedAudit, committedRead, true)
+	sites := []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}
+	_, err := RefreshFacts([]byte(existing), sites, refreshDate, refreshCommit, [][]byte{[]byte("package io_surface\n\nscope: {\n")})
+	if !errors.Is(err, errSiblingUnreadable) {
+		t.Fatalf("RefreshFacts() error = %v, want one wrapping errSiblingUnreadable", err)
+	}
+	if code := errorfamily.Code(err); code != codeSiblingUnreadable {
+		t.Errorf("error code = %q, want %q", code, codeSiblingUnreadable)
+	}
+}
+
+// manifestAudit is the stamp a committed facts.cue carries.
+type manifestAudit struct {
+	commit string
+	date   string
+	claims int
+}
+
+// TestRefreshFacts_OwnManifestRoundTrip feeds the manifest this repository
+// commits through RefreshFacts with one location moved. The result must
+// differ from the input in exactly the audit stamp, the moved location and,
+// when the sibling files are handed over, the enforcement line and scope
+// block that the schema file declares.
+func TestRefreshFacts_OwnManifestRoundTrip(t *testing.T) {
+	const dir = "../../docs/architecture/io-surface"
+	existing, err := os.ReadFile(filepath.Join(dir, "facts.cue"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sites, stamp := manifestSites(t, existing)
+	if len(sites) < 10 {
+		t.Fatalf("the committed manifest has only %d sites", len(sites))
+	}
+
+	// Move the first location of the first site into refresh.go.
+	oldLoc, newLoc := sites[0].Locations[0], "internal/scaffold/refresh.go:1"
+	sites[0].Locations[0] = newLoc
+
+	// The stamp: commit and date change, the location count does not.
+	want := string(existing)
+	want = replaceLine(want, "\tcommit: "+quote(stamp.commit), "\tcommit: "+quote(refreshCommit))
+	want = replaceLine(want, "\tdate:   "+quote(stamp.date), "\tdate:   "+quote(refreshDate))
+	want = replaceLine(want, "\tclaims: "+fmt.Sprint(stamp.claims), "\tclaims: "+fmt.Sprint(countLocations(sites)))
+	want = replaceLine(want, "\t\t\t"+quote(oldLoc)+",", "\t\t\t"+quote(newLoc)+",")
+
+	wantYielding := replaceLine(want, committedEnforcement, "")
+	wantYielding = strings.Replace(wantYielding, topBlock(wantYielding, "scope")+"\n", "", 1)
+
+	tests := []struct {
+		name     string
+		siblings [][]byte
+		want     string
+	}{
+		{name: "without siblings only the stamp and the location move", siblings: nil, want: want},
+		{name: "with the schema sibling enforcement and scope yield", siblings: manifestSiblings(t, dir), want: wantYielding},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := RefreshFacts(existing, sites, refreshDate, refreshCommit, tc.siblings)
+			if err != nil {
+				t.Fatalf("RefreshFacts() error: %v", err)
+			}
+			if string(got) != tc.want {
+				t.Errorf("the refreshed manifest differs from the expected lines\n%s%s", textDiff(tc.want, string(got)), unifiedDiff(t, existing, got))
+			}
+			again, err := RefreshFacts(got, sites, refreshDate, refreshCommit, tc.siblings)
+			if err != nil {
+				t.Fatalf("second refresh: %v", err)
+			}
+			if !bytes.Equal(again, got) {
+				t.Errorf("the second refresh changed the manifest\n%s", textDiff(string(got), string(again)))
+			}
+		})
+	}
+}
+
+// replaceLine swaps the line of src that starts with prefix for replacement
+// and fails the test when no line does.
+func replaceLine(src, prefix, replacement string) string {
+	at := strings.Index(src, prefix+"\n")
+	if at < 0 || (at > 0 && src[at-1] != '\n') {
+		panic("refresh_test: no line starts with " + prefix)
+	}
+	return src[:at] + replacement + "\n" + src[at+len(prefix)+1:]
+}
+
+// topBlock returns the top-level block `name: {` of a facts.cue text up to
+// and including its closing brace line, or "".
+func topBlock(src, name string) string {
+	start := strings.Index(src, "\n"+name+": {\n")
+	if start < 0 {
+		return ""
+	}
+	end := strings.Index(src[start+1:], "\n}\n")
+	if end < 0 {
+		return ""
+	}
+	return src[start+1 : start+1+end+3]
+}
+
+// unifiedDiff is the `diff -u` of two facts.cue texts, for the failure
+// message of the round trip.
+func unifiedDiff(t *testing.T, want, got []byte) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "facts.cue")
+	if err := os.WriteFile(path, got, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := exec.Command("diff", "-u", "--label", "want", "--label", "got", "-", path).CombinedOutput()
+	return string(out)
+}
+
+// manifestSites reads the sites and the audit stamp of a facts.cue the
+// scaffold wrote, the way extraction reports them.
+func manifestSites(t *testing.T, src []byte) ([]*extract.Site, manifestAudit) {
+	t.Helper()
+	file, err := parser.ParseFile("facts.cue", src)
+	if err != nil {
+		t.Fatalf("parse the committed facts.cue: %v", err)
+	}
+	var (
+		sites []*extract.Site
+		stamp manifestAudit
+		seen  bool
+	)
+	for _, decl := range file.Decls {
+		field, ok := decl.(*ast.Field)
+		if !ok {
+			continue
+		}
+		name, _, _ := ast.LabelName(field.Label)
+		body, ok := field.Value.(*ast.StructLit)
+		if !ok {
+			continue
+		}
+		switch name {
+		case "sites":
+			for _, d := range body.Elts {
+				entry, ok := d.(*ast.Field)
+				if !ok {
+					continue
+				}
+				id, _, _ := ast.LabelName(entry.Label)
+				st, ok := entry.Value.(*ast.StructLit)
+				if !ok {
+					continue
+				}
+				s := &extract.Site{ID: id, Locations: stringList(t, fieldOf(st, "location"))}
+				if facts := fieldOf(st, "facts"); facts != nil {
+					if inner, ok := facts.Value.(*ast.StructLit); ok {
+						s.Calls = stringList(t, fieldOf(inner, "call"))
+					}
+				}
+				s.Families = []string{literal(t, fieldOf(st, "family"))}
+				sites = append(sites, s)
+			}
+		case "audit":
+			seen = true
+			stamp.commit = literal(t, fieldOf(body, "commit"))
+			stamp.date = literal(t, fieldOf(body, "date"))
+			_, _ = fmt.Sscanf(literal(t, fieldOf(body, "claims")), "%d", &stamp.claims)
+		}
+	}
+	if !seen {
+		t.Fatal("the committed facts.cue has no audit block")
+	}
+	return sites, stamp
+}
+
+// stringList reads a list-of-strings field, nil when the field is absent.
+func stringList(t *testing.T, field *ast.Field) []string {
+	t.Helper()
+	if field == nil {
+		return nil
+	}
+	list, ok := field.Value.(*ast.ListLit)
+	if !ok {
+		t.Fatalf("the field is not a list: %T", field.Value)
+	}
+	var items []string
+	for _, el := range list.Elts {
+		items = append(items, literal(t, &ast.Field{Value: el.(*ast.BasicLit)}))
+	}
+	return items
+}
+
+// literal returns a string field's value, unquoted; "" when absent.
+func literal(t *testing.T, field *ast.Field) string {
+	t.Helper()
+	if field == nil {
+		return ""
+	}
+	lit, ok := field.Value.(*ast.BasicLit)
+	if !ok {
+		t.Fatalf("the field is not a literal: %T", field.Value)
+	}
+	return strings.Trim(lit.Value, `"`)
+}
+
+// manifestSiblings reads every .cue file of the manifest directory except
+// facts.cue itself.
+func manifestSiblings(t *testing.T, dir string) [][]byte {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(dir, "*.cue"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var siblings [][]byte
+	for _, p := range paths {
+		if filepath.Base(p) == "facts.cue" {
+			continue
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		siblings = append(siblings, data)
+	}
+	if len(siblings) == 0 {
+		t.Fatalf("no sibling .cue files in %s", dir)
+	}
+	return siblings
+}
+
+// quote renders a CUE string literal.
+func quote(s string) string { return `"` + s + `"` }
