@@ -5,8 +5,8 @@
 package io_surface
 
 audit: {
-	commit: "b0aba39-dirty"
-	date:   "2026-12-05"
+	commit: "84a4869-dirty"
+	date:   "2026-12-07"
 	claims: 24
 	method: "io-surface extract (AST, stdlib-only)"
 }
@@ -177,7 +177,7 @@ sites: {
 	}
 	"internal/scaffold.git": {
 		location: [
-			"internal/scaffold/scaffold.go:230",
+			"internal/scaffold/scaffold.go:247",
 		]
 		family: "ipc-subprocess"
 		facts: {

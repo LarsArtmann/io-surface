@@ -63,7 +63,7 @@ CI fails when this block goes stale (`render --doc … --check`).
 | Site                      | Location                            | Resource                                        | Trigger                                           | Discipline | Crit | Durab |
 | ------------------------- | ----------------------------------- | ----------------------------------------------- | ------------------------------------------------- | ---------- | ---- | ----- |
 | `internal/absorb.gitHead` | `internal/absorb/absorb.go:167`     | git HEAD + worktree status of the analyzed repo | every absorb run without an explicit audit commit | —          | —    | —     |
-| `internal/scaffold.git`   | `internal/scaffold/scaffold.go:230` | —                                               | —                                                 | —          | —    | —     |
+| `internal/scaffold.git`   | `internal/scaffold/scaffold.go:247` | —                                               | —                                                 | —          | —    | —     |
 
 ### Judgments
 
