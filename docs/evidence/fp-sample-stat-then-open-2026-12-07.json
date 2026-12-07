@@ -1,0 +1,251 @@
+{
+ "generatedBy": "scripts/fp-sample.sh (promotion-policy \u00a77 sampler)",
+ "rule": "io-surface/stat-then-open",
+ "fleetSource": "docs/evidence/fleetscan-2026-11-15.json",
+ "sampledAt": "2026-12-07T03:26:06+00:00",
+ "floor": 30,
+ "sampled": 30,
+ "reposScanned": 21,
+ "entries": [
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/setup_devshell.go:46",
+   "id": "internal/cli.generateDevShellFlake",
+   "message": "os.WriteFile of FlakeNixFile (stat'd at internal/cli/setup_devshell.go:30) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Cyberdom",
+   "location": "internal/content/filesystem.go:390",
+   "id": "internal/content.FileSystemRepository.readDocument",
+   "message": "os.ReadFile of path (stat'd at internal/content/filesystem.go:381) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "GoReleaser-Wizard",
+   "location": "cmd/goreleaser-wizard/init.go:112",
+   "id": "cmd/goreleaser-wizard.detectProjectInfo",
+   "message": "os.ReadFile of goModPath (stat'd at cmd/goreleaser-wizard/init.go:103) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "internal/blobstore/compress.go:212",
+   "id": "internal/blobstore.sidecarSetup",
+   "message": "os.Open of origPath (stat'd at internal/blobstore/compress.go:207) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Standup-Killer",
+   "location": "config/config.go:91",
+   "id": "config.Load",
+   "message": "os.ReadFile of configPath (stat'd at config/config.go:90) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/backup_service.go:136",
+   "id": "internal/services.BackupService.RestoreFile",
+   "message": "os.ReadFile of backupRecord.BackupPath (stat'd at internal/services/backup_service.go:131) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/backup_service.go:170",
+   "id": "internal/services.BackupService.VerifyBackup",
+   "message": "os.ReadFile of backupRecord.BackupPath (stat'd at internal/services/backup_service.go:165) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/backup_service.go:386",
+   "id": "internal/services.BackupService.parseBackupFile",
+   "message": "os.ReadFile of backupPath (stat'd at internal/services/backup_service.go:380) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/change_verifier.go:90",
+   "id": "internal/services.ChangeVerifier.captureFileSnapshot",
+   "message": "os.ReadFile of path (stat'd at internal/services/change_verifier.go:85) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/git_state_manager.go:53",
+   "id": "internal/services.GitStateManager.AcquireLock",
+   "message": "os.ReadFile of g.lockFile (stat'd at internal/services/git_state_manager.go:51) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/git_state_manager.go:78",
+   "id": "internal/services.GitStateManager.AcquireLock",
+   "message": "os.WriteFile of g.lockFile (stat'd at internal/services/git_state_manager.go:51) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/services/jscpd_service.go:203",
+   "id": "internal/services.JscpdService.parseReport",
+   "message": "os.ReadFile of reportPath (stat'd at internal/services/jscpd_service.go:197) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "auto-deduplicate",
+   "location": "internal/utils/project_commands.go:125",
+   "id": "internal/utils.getTestCommand",
+   "message": "os.ReadFile of filepath.Join(projectPath, \"Makefile\") (stat'd at internal/utils/project_commands.go:124) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "blog",
+   "location": "cmd/commands_generate.go:78",
+   "id": "cmd.runGenerate",
+   "message": "os.ReadFile of postPath (stat'd at cmd/commands_generate.go:51) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "blog",
+   "location": "cmd/commands_promote.go:57",
+   "id": "cmd.runPromote",
+   "message": "os.ReadFile of postPath (stat'd at cmd/commands_promote.go:51) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "business-networking",
+   "location": "cmd/bn/hrimport.go:244",
+   "id": "cmd/bn.hrWritePoolLicense",
+   "message": "os.WriteFile of note (stat'd at cmd/bn/hrimport.go:230) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "business-networking",
+   "location": "cmd/bn/hrimport.go:111",
+   "id": "cmd/bn.runHRImport",
+   "message": "os.Open of path (stat'd at cmd/bn/hrimport.go:90) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "darknet-monitor",
+   "location": "internal/cli/init.go:23",
+   "id": "internal/cli.newInitCmd",
+   "message": "os.WriteFile of path (stat'd at internal/cli/init.go:19) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "docs-gates",
+   "location": "internal/docsannotate/spacing.go:43",
+   "id": "internal/docsannotate.CheckSpacing",
+   "message": "os.ReadFile of path (stat'd at internal/docsannotate/spacing.go:32) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "docs-gates",
+   "location": "internal/gatecli/gatecli_write.go:17",
+   "id": "internal/gatecli.WritePreservingMode",
+   "message": "os.WriteFile of path (stat'd at internal/gatecli/gatecli_write.go:13) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "dynamic-markdown-site",
+   "location": "internal/content/filesystem.go:139",
+   "id": "internal/content.FileSystemRepository.GetRaw",
+   "message": "os.ReadFile of absPath (stat'd at internal/content/filesystem.go:115) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-atomic-write",
+   "location": "commit.go:46",
+   "id": ".commitVerified",
+   "message": "os.ReadFile of path (stat'd at commit.go:22) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-branded-id",
+   "location": "linter/repair.go:118",
+   "id": "linter.repairFile",
+   "message": "os.WriteFile of filename (stat'd at linter/repair.go:113) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-filewatcher",
+   "location": "filter_gogen.go:90",
+   "id": ".FilterGeneratedCodeFull",
+   "message": "os.ReadFile of event.Path (stat'd at filter_gogen.go:85) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-filewatcher",
+   "location": "filter.go:464",
+   "id": ".hashFile",
+   "message": "os.Open of path (stat'd at filter.go:459) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-cqrs-lite",
+   "location": "cmd/cqrs-lint/v4/init.go:48",
+   "id": "cmd/cqrs-lint/v4.setupInitCommand",
+   "message": "os.WriteFile of target (stat'd at cmd/cqrs-lint/v4/init.go:37) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-cqrs-lite",
+   "location": "cmd/cqrs-lint/v4/pkg/suppression/fix.go:187",
+   "id": "cmd/cqrs-lint/v4/pkg/suppression.writeFilePreservingPerm",
+   "message": "os.WriteFile of file (stat'd at cmd/cqrs-lint/v4/pkg/suppression/fix.go:183) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "golangci-lint-auto-configure",
+   "location": "internal/cli/cmd_configure_config.go:100",
+   "id": "internal/cli.backupConfigFile",
+   "message": "os.ReadFile of configFile (stat'd at internal/cli/cmd_configure_config.go:96) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "golangci-lint-auto-configure",
+   "location": "internal/cli/cmd/installhook.go:89",
+   "id": "internal/cli/cmd.runInstallHook",
+   "message": "os.WriteFile of hookPath (stat'd at internal/cli/cmd/installhook.go:82) \u2014 double syscall and a TOCTOU window; open and handle the error instead, or write via github.com/larsartmann/go-atomic-write (its fingerprint check replaces the stat)",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "go-taskqueue",
+   "location": "internal/executor/calibration.go:214",
+   "id": "internal/executor.TrimCalibrationDataset",
+   "message": "os.ReadFile of path (stat'd at internal/executor/calibration.go:201) \u2014 double syscall and a TOCTOU window; open and handle the error instead",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  }
+ ]
+}

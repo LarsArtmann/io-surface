@@ -353,14 +353,17 @@ func isBodySelector(n ast.Node, name string) bool {
 }
 
 // handleEscapes reports whether the tracked handle expression (matched by
-// match at any depth) leaves the enclosing function through a shape the AST
-// can see: inside a return statement, on the value side of an assignment, or
-// as the value sent on a channel. It is read-only and runs only after a
-// closer-missing finding is already decided, so it can never change a
-// verdict; it only tells the lint face that a claims.ownership="caller"
-// claim has something to corroborate. Mere uses (method calls, call
-// arguments, comparisons) do not count. Nested function literals are skipped:
-// their returns and stores belong to a different function.
+// match) leaves the enclosing function as a VALUE: the whole chain from the
+// handle up to the nearest return, assignment or channel send consists only
+// of value containers, so the handle itself is the thing being returned,
+// stored or sent. It is read-only and runs only after a closer-missing
+// finding is already decided, so it can never change a verdict; it only
+// tells the lint face that a claims.ownership="caller" claim has something
+// to corroborate. A handle that is merely used inside such a statement
+// (a method call in a return, a read whose result is assigned, a body
+// passed to io.ReadAll) does not count: the value never leaves. Nested
+// function literals are skipped: their returns and stores belong to a
+// different function.
 func handleEscapes(body *ast.BlockStmt, match func(ast.Node) bool) bool {
 	if body == nil {
 		return false
@@ -372,7 +375,8 @@ func handleEscapes(body *ast.BlockStmt, match func(ast.Node) bool) bool {
 }
 
 // escapeScan keeps the ancestor stack so a matched handle can be classified
-// by its nearest return, assignment or send ancestor.
+// by the chain of nodes between it and the enclosing return, assignment or
+// send.
 type escapeScan struct {
 	match   func(ast.Node) bool
 	stack   []ast.Node
@@ -389,26 +393,62 @@ func (s *escapeScan) Visit(n ast.Node) ast.Visitor {
 
 		return nil
 	}
-	if s.match(n) {
-		for i := len(s.stack) - 1; i >= 0; i-- {
-			switch p := s.stack[i].(type) {
-			case *ast.ReturnStmt:
-				s.escapes = true
-			case *ast.AssignStmt:
-				// Position against the operator separates `m[k] = f` from `f = x`.
-				s.escapes = n.Pos() > p.TokPos
-			case *ast.SendStmt:
-				s.escapes = n.Pos() >= p.Value.Pos() && n.End() <= p.Value.End()
-			default:
-				continue
-			}
-
-			break
-		}
+	if s.match(n) && s.chainIsValue(n) {
+		s.escapes = true
 	}
 	s.stack = append(s.stack, n)
 
 	return s
+}
+
+// chainIsValue reports whether every node from child up to the nearest
+// return, assignment or send is a transparent value container, so the child
+// is the value that leaves. Anything else on the way (a selector, a call, a
+// binary or index expression, a conversion) means the handle is consumed.
+func (s *escapeScan) chainIsValue(child ast.Node) bool {
+	for i := len(s.stack) - 1; i >= 0; i-- {
+		switch p := s.stack[i].(type) {
+		case *ast.ReturnStmt:
+			return containsExpr(p.Results, child)
+		case *ast.AssignStmt:
+			// Only the right-hand side stores; the left-hand side overwrites
+			// the binding and does not move the handle out.
+			return containsExpr(p.Rhs, child)
+		case *ast.SendStmt:
+			return p.Value == child
+		case *ast.CompositeLit:
+			if !containsExpr(p.Elts, child) {
+				return false
+			}
+			child = p
+		case *ast.KeyValueExpr:
+			if p.Value != child {
+				return false
+			}
+			child = p
+		case *ast.ParenExpr:
+			if p.X != child {
+				return false
+			}
+			child = p
+		default:
+			return false
+		}
+	}
+
+	return false
+}
+
+// containsExpr reports whether node is one of the expression list elements,
+// compared by identity.
+func containsExpr(list []ast.Expr, node ast.Node) bool {
+	for _, x := range list {
+		if x == node {
+			return true
+		}
+	}
+
+	return false
 }
 
 // bodyScan classifies mentions of the response binding: field accesses are

@@ -10,7 +10,17 @@
 //	capabilities.cue   empty; written ONLY by `absorb` (reachability facts)
 //
 // A forced refresh (--force) rewrites facts.cue only; the other three files
-// survive once they exist.
+// survive once they exist. The rewrite is manifest-first: the existing
+// facts.cue is the base and only what extraction can see is refreshed (site
+// locations, facts and the audit block). Entries the extractor no longer
+// reports stay, because they are declarations rather than facts; regenerating
+// the file from the bare extraction would drop them (issue #5).
+//
+// All sibling .cue files of the same package (claims.cue, baseline.cue,
+// capabilities.cue, anything else hand-added) are handed to the refresh so a
+// top-level scope or enforcement field declared in a sibling is removed from
+// facts.cue: the sibling wins under unification, and a second copy can only
+// conflict. When no sibling declares them, the existing declarations stay.
 //
 // Green-by-construction: the snapshot IS the current tree, so the first
 // `check` passes and can only fail on I/O added afterwards.
@@ -18,6 +28,7 @@ package scaffold
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -55,7 +66,17 @@ func Files(root string, sites []*extract.Site, date string) map[string][]byte {
 // without schema.cue it writes the full four-file set (or errors without
 // force). With force it refreshes ONLY facts.cue: claims.cue, baseline.cue
 // and schema.cue are never overwritten once present, because they carry human
-// judgment and the standard schema — regeneration is for the mechanical file.
+// judgment and the standard schema; regeneration is for the mechanical file.
+//
+// A forced refresh over an existing facts.cue is manifest-first: the file is
+// read back and merged with the extraction through RefreshFacts, so declared
+// sites the extractor cannot see survive (issue #5). Every other .cue file
+// of the package is handed over as a sibling, so a scope or enforcement
+// declared there wins and is dropped from facts.cue. A sibling that cannot
+// be read, or a refresh error, fails Write before anything is written: there
+// is deliberately no fallback to the bare regeneration, since that fallback
+// is exactly the data loss the merge prevents. A directory without
+// facts.cue (a fresh init, forced or not) gets the bare extraction.
 func Write(root string, sites []*extract.Site, date string, force bool) (string, error) {
 	dir := filepath.Join(root, Dir)
 	if _, err := os.Stat(filepath.Join(dir, "schema.cue")); err == nil && !force {
@@ -64,7 +85,17 @@ func Write(root string, sites []*extract.Site, date string, force bool) (string,
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return dir, err
 	}
+	commit := auditCommit(root)
 	files := Files(root, sites, date)
+	if force {
+		refreshed, ok, err := refreshExistingFacts(dir, sites, date, commit)
+		if err != nil {
+			return dir, err
+		}
+		if ok {
+			files["facts.cue"] = refreshed
+		}
+	}
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -84,6 +115,47 @@ func Write(root string, sites []*extract.Site, date string, force bool) (string,
 	}
 
 	return dir, nil
+}
+
+// refreshExistingFacts merges a committed facts.cue in dir with the current
+// extraction. It reports ok=false when dir has no facts.cue, which is a
+// fresh init rather than a refresh, so the caller writes the bare scaffold.
+// Any other failure is returned as is: falling back to the bare scaffold
+// would silently delete every declared site the extractor cannot see.
+func refreshExistingFacts(dir string, sites []*extract.Site, date, commit string) ([]byte, bool, error) {
+	existing, err := os.ReadFile(filepath.Join(dir, "facts.cue"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+
+	// Deterministic order: RefreshFacts only asks the siblings yes/no
+	// questions, but a stable input keeps the output reproducible.
+	paths, err := filepath.Glob(filepath.Join(dir, "*.cue"))
+	if err != nil {
+		return nil, false, err
+	}
+	siblings := make([][]byte, 0, len(paths))
+	for _, path := range paths {
+		//io-surface:ignore io-in-loop one read per .cue file of the manifest package (about five), not a per-site N+1
+		if filepath.Base(path) == "facts.cue" {
+			continue // the file being refreshed is not its own sibling
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, false, err
+		}
+		siblings = append(siblings, data)
+	}
+
+	refreshed, err := RefreshFacts(existing, sites, date, commit, siblings)
+	if err != nil {
+		return nil, false, err
+	}
+
+	return refreshed, true, nil
 }
 
 // factsCUE renders the committed extraction snapshot.

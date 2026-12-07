@@ -60,6 +60,19 @@ const (
 		}
 	}
 `
+
+	// singleLocRead is committedRead with one location, for sites lists that
+	// stay as they are.
+	singleLocRead = `	"a.Read": {
+		location: [
+			"a.go:1",
+		]
+		family: "file-read"
+		facts: {
+			call: ["os.ReadFile"]
+		}
+	}
+`
 )
 
 // refreshedAudit is committedAudit after a refresh that saw claims locations.
@@ -361,9 +374,9 @@ func textDiff(want, got string) string {
 // an audit block gets one right after the package clause, rendered the way
 // a bare scaffold renders it.
 func TestRefreshFacts_MissingAuditBlockIsInserted(t *testing.T) {
-	existing := "package io_surface\n\nsites: {\n" + committedRead + "}\n"
-	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + committedRead + "}\n"
-	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1", "a.go:2"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
+	existing := "package io_surface\n\nsites: {\n" + singleLocRead + "}\n"
+	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + singleLocRead + "}\n"
+	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
 	if err != nil {
 		t.Fatalf("RefreshFacts() error: %v", err)
 	}

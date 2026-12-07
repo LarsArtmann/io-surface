@@ -1,0 +1,251 @@
+{
+ "generatedBy": "scripts/fp-sample.sh (promotion-policy \u00a77 sampler)",
+ "rule": "io-surface/io-in-loop",
+ "fleetSource": "docs/evidence/fleetscan-2026-11-15.json",
+ "sampledAt": "2026-12-07T03:26:17+00:00",
+ "floor": 30,
+ "sampled": 30,
+ "reposScanned": 11,
+ "entries": [
+  {
+   "project": "ChastityAPI",
+   "location": "internal/db/init.go:115",
+   "id": "internal/db.RunMigrations",
+   "message": "os.ReadFile(filepath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "ChastityAPI",
+   "location": "internal/devseed/devseed.go:61",
+   "id": "internal/devseed.Run",
+   "message": "os.Remove(opts.DBPath + suffix) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/auditlog_env.go:53",
+   "id": "internal/cli.ResolveAuditLogEnv",
+   "message": "os.Setenv(envVar, envTrue) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/docs_check_3.go:63",
+   "id": "internal/cli.checkAnchorsInDoc",
+   "message": "os.ReadFile( filepath.Join(rootDir, filepath.FromSlash(path)), ) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/docs_check_1.go:39",
+   "id": "internal/cli.checkDocCrossRefs",
+   "message": "os.Stat(rootResolved) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/docs_check_1.go:44",
+   "id": "internal/cli.checkDocCrossRefs",
+   "message": "os.Stat(fileResolved) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/doctor_provider_tools.go:66",
+   "id": "internal/cli.checkProviderTools",
+   "message": "exec.LookPath(binary) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/doctor_survey_discovery.go:57",
+   "id": "internal/cli.discoverSurveyRepos",
+   "message": "os.ReadDir(current) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/failure_loop.go:155",
+   "id": "internal/cli.handleFailureLoopEscalation",
+   "message": "os.Getenv(\"GITHUB_ACTIONS\") \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/config_cmd_init.go:167",
+   "id": "internal/cli.runConfigPath",
+   "message": "os.Stat(fullPath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "BuildFlow",
+   "location": "internal/cli/doctor_cmd_output.go:178",
+   "id": "internal/cli.runDoctorFix",
+   "message": "exec.CommandContext( cmd.Context(), parts[0], parts[1:]..., ) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Cyberdom",
+   "location": "internal/memory/store.go:87",
+   "id": "internal/memory.NewStore",
+   "message": "os.MkdirAll(filepath.Join(workspace, dir), 0o755) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Cyberdom",
+   "location": "internal/memory/views.go:126",
+   "id": "internal/memory.Store.viewAllTime",
+   "message": "os.ReadFile(path) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Domination",
+   "location": "internal/storage/repo.go:320",
+   "id": "internal/storage.Repository.rotateBackupsLocked",
+   "message": "os.Remove(filepath.Join(r.backupDir, matches[0])) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "GoReleaser-Wizard",
+   "location": "cmd/docs-check/main.go:132",
+   "id": "cmd/docs-check.checkFileLinks",
+   "message": "os.Stat(full) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "GoReleaser-Wizard",
+   "location": "cmd/goreleaser-wizard/init.go:205",
+   "id": "cmd/goreleaser-wizard.detectCmdStructure",
+   "message": "os.Stat(mainFile) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "GoReleaser-Wizard",
+   "location": "cmd/goreleaser-wizard/test_helpers.go:99",
+   "id": "cmd/goreleaser-wizard.initGitRepository",
+   "message": "exec.CommandContext(t.Context(), \"git\", args...) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "GoReleaser-Wizard",
+   "location": "internal/utils/recommendations.go:104",
+   "id": "internal/utils.hasFile",
+   "message": "os.Stat(dir + \"/\" + filename) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "cmd/attachment-match-report/match.go:115",
+   "id": "cmd/attachment-match-report.matchRows",
+   "message": "os.Stat(row.LocalPath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "cmd/gallery/capture.go:217",
+   "id": "cmd/gallery.waitForServer",
+   "message": "net.Dial(\"tcp\", strings.TrimPrefix(url, \"http://\")) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "internal/blobstore/compress.go:181",
+   "id": "internal/blobstore.RemoveOrphanSidecars",
+   "message": "os.Remove(localPath + ext) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "internal/db/turso_sync_corruption.go:162",
+   "id": "internal/db.quarantineLocalTursoSyncDB",
+   "message": "os.Stat(oldPath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "internal/db/turso_sync_corruption.go:169",
+   "id": "internal/db.quarantineLocalTursoSyncDB",
+   "message": "os.Rename(oldPath, newPath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "DiscordSync",
+   "location": "internal/testutil/reporoot.go:26",
+   "id": "internal/testutil.FindRepoRoot",
+   "message": "os.Stat(filepath.Join(dir, marker)) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "KeyHolderAI",
+   "location": "cmd/generate-all-personas/main.go:277",
+   "id": "cmd/generate-all-personas.verifyImages",
+   "message": "os.Stat(filepath) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Polish-Customs",
+   "location": "internal/pdf/test_helper.go:35",
+   "id": "internal/pdf.TestHelper.CleanupTestOutput",
+   "message": "os.Remove(filepath.Join(\"generated\", file.Name())) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "SQLC-Wizzard",
+   "location": "internal/adapters/cli_real.go:48",
+   "id": "internal/adapters.RealCLIAdapter.GetVersion",
+   "message": "exec.CommandContext(ctx, cmd, flag) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Rolls-Royce-mtuGoHelpCenter-golang",
+   "location": "internal/testhelpers/env.go:78",
+   "id": "internal/testhelpers.RestoreEnv",
+   "message": "os.Unsetenv(key) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Rolls-Royce-mtuGoHelpCenter-golang",
+   "location": "internal/testhelpers/env.go:86",
+   "id": "internal/testhelpers.RestoreEnv",
+   "message": "os.Unsetenv(key) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  },
+  {
+   "project": "Rolls-Royce-mtuGoHelpCenter-golang",
+   "location": "internal/testhelpers/db.go:214",
+   "id": "internal/testhelpers.applyMigrations",
+   "message": "os.ReadFile(filepath.Join(migrationsDir, name)) \u2014 I/O inside a loop (N+1 shape); consider hoisting or batching",
+   "adjudication": "UNADJUDICATED",
+   "note": ""
+  }
+ ]
+}
