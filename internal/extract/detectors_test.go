@@ -569,16 +569,14 @@ func directStore(path string) error {
 	return nil
 }
 `
-	if err := os.WriteFile(filepath.Join(root, "store.go"), []byte(src), 0o600); err != nil {
-		t.Fatalf("write fixture: %v", err)
+	dir := filepath.Join(root, "internal", "store")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir source: %v", err)
 	}
-	all := observationsBySite(t, root, RuleCloserMissing)
-	// Key by function name so the test does not depend on how a bare
-	// temp directory maps to a package path.
-	got := map[string][]Observation{}
-	for site, obs := range all {
-		got[site[strings.LastIndex(site, ".")+1:]] = obs
+	if err := os.WriteFile(filepath.Join(dir, "closers.go"), []byte(src), 0o644); err != nil {
+		t.Fatalf("write source: %v", err)
 	}
+	got := observationsBySite(t, root, RuleCloserMissing)
 
 	tests := []struct {
 		name string
@@ -590,18 +588,18 @@ func directStore(path string) error {
 		// classifier lets through for the plain ident (return f, m[k] = f
 		// and ch <- f are silenced as transfers); the body variant is
 		// neutral to field access, so it covers the other store shapes.
-		{"returnedInSlice", true, true},
-		{"storedInSlice", true, true},
-		{"readThroughHandle", true, false},
-		{"methodNameLogged", true, false},
-		{"usedInIfCondition", true, false},
-		{"bodyStoredInMap", true, true},
-		{"bodyInStructKeyValue", true, true},
-		{"bodyDrained", true, false},
-		{"bodyPassedToHelper", true, false},
-		{"sentOnChannel", false, false},
-		{"directReturn", false, false},
-		{"directStore", false, false},
+		{"internal/store.returnedInSlice", true, true},
+		{"internal/store.storedInSlice", true, true},
+		{"internal/store.readThroughHandle", true, false},
+		{"internal/store.methodNameLogged", true, false},
+		{"internal/store.usedInIfCondition", true, false},
+		{"internal/store.bodyStoredInMap", true, true},
+		{"internal/store.bodyInStructKeyValue", true, true},
+		{"internal/store.bodyDrained", true, false},
+		{"internal/store.bodyPassedToHelper", true, false},
+		{"internal/store.sentOnChannel", false, false},
+		{"internal/store.directReturn", false, false},
+		{"internal/store.directStore", false, false},
 	}
 	for _, tc := range tests {
 		obs := got[tc.name]
