@@ -6,6 +6,8 @@ import (
 
 	"cuelang.org/go/cue/ast"
 	"cuelang.org/go/cue/parser"
+
+	"github.com/larsartmann/io-surface/internal/extract"
 )
 
 func TestZZDbg(t *testing.T) {
@@ -19,4 +21,16 @@ func TestZZDbg(t *testing.T) {
 	for _, e := range inner.Elts {
 		fmt.Printf("  %T pos=%d end=%d %q\n", e, e.Pos().Position().Offset, e.End().Position().Offset, string(src[e.Pos().Position().Offset:e.End().Position().Offset]))
 	}
+}
+
+func TestZZDbg2(t *testing.T) {
+	src := []byte("package io_surface\n\nsites: {\n\t\"a.Read\": {\n\t\tfamily: \"file-read\"\n\t}\n}\n")
+	r := &refresher{src: src}
+	f, _ := parser.ParseFile("f", src)
+	r.refreshSites(topStruct(f, "sites"), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:9"}, nil)})
+	for _, s := range r.splices {
+		fmt.Printf("splice %d:%d %q\n", s.start, s.end, s.text)
+	}
+	out, err := r.apply()
+	fmt.Printf("err=%v\n%s\n", err, out)
 }
