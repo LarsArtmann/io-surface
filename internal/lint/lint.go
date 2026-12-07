@@ -74,6 +74,9 @@ func Run(root string, opts Options) (*check.Report, error) {
 		sev := severityOf(def.Severity)
 		c, declared := claims[o.SiteID]
 		critical := declared && c.Criticality == manifest.CriticalityCritical
+		// uncovered is the bracket clause naming an ownership claim that the
+		// code contradicts; empty unless such a claim was seen below.
+		var uncovered string
 		if critical {
 			sev = escalate(sev)
 		}
@@ -88,17 +91,23 @@ func Run(root string, opts Options) (*check.Report, error) {
 				continue
 			}
 		}
-		// Ownership weighs closer-missing (v1.3, Q6 ADR): a `caller` claim
-		// declares the handle leaves this function (return, registry, pool,
-		// long-lived session — shapes the AST cannot always see), so the
-		// finding drops; a `helper` claim drops only when the named helper
-		// is actually called in the enclosing function (receiver-insensitive
-		// base-name match against the observation's FuncCalls). Unclaimed
-		// and `self` keep today's behavior.
+		// Ownership weighs closer-missing (v1.3, Q6 ADR). A `caller` claim
+		// declares the handle leaves this function, but the declared policy
+		// only covers what the AST corroborates: the finding drops only when
+		// the detector saw the handle returned or stored (HandleEscapes). A
+		// claim the code contradicts must not silence the detector, so a
+		// `caller` claim without a visible hand-off keeps the finding and says
+		// so. A `helper` claim drops only when the named helper is actually
+		// called in the enclosing function (receiver-insensitive base-name
+		// match against the observation's FuncCalls). Unclaimed and `self` keep
+		// today's behavior.
 		if o.Rule == extract.RuleCloserMissing && declared {
 			switch c.Ownership {
 			case manifest.OwnershipCaller:
-				continue
+				if o.HandleEscapes {
+					continue
+				}
+				uncovered = " [claims.ownership=caller does not cover this site: the handle is neither returned nor stored here]"
 			case manifest.OwnershipHelper:
 				// The claim silences only when the named helper is really
 				// called here; a claim whose helper is absent keeps the
@@ -118,6 +127,7 @@ func Run(root string, opts Options) (*check.Report, error) {
 		if critical {
 			f.Message += " [escalated: claims.criticality=critical]"
 		}
+		f.Message += uncovered
 		rep.Findings = append(rep.Findings, f)
 		switch f.Severity {
 		case check.SeverityError:

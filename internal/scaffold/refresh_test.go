@@ -99,7 +99,7 @@ func scaffoldEntry(s *extract.Site) string {
 }
 
 func TestRefreshFacts(t *testing.T) {
-	reported := refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})
+	reported := refreshSite("a.Read", "file-read", []string{"a.go:1", "a.go:2"}, []string{"os.ReadFile"})
 	moved := refreshSite("a.Read", "file-read", []string{"a.go:9"}, []string{"os.Stat", "os.ReadFile"})
 	scopeSibling := []byte("package io_surface\n\nscope: {\n\tin: [\"the sibling wins\"]\n}\n")
 	enforcementSibling := []byte("package io_surface\n\nenforcement: \"audit\"\n")
@@ -291,7 +291,7 @@ func TestRefreshFacts(t *testing.T) {
 			want:     sitesFile(refreshedAudit(1), committedRead, false),
 		},
 		{
-			name: "audit carries the new commit, date, location count and method; a missing sub-field is appended",
+			name:     "audit carries the new commit, date, location count and method; a missing sub-field is appended",
 			existing: sitesFile("audit: {\n\tcommit: \"old\"\n}", committedRead, true),
 			sites:    []*extract.Site{moved},
 			want: sitesFile(`audit: {
@@ -363,7 +363,7 @@ func textDiff(want, got string) string {
 func TestRefreshFacts_MissingAuditBlockIsInserted(t *testing.T) {
 	existing := "package io_surface\n\nsites: {\n" + committedRead + "}\n"
 	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + committedRead + "}\n"
-	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
+	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1", "a.go:2"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
 	if err != nil {
 		t.Fatalf("RefreshFacts() error: %v", err)
 	}

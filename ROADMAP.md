@@ -10,8 +10,9 @@
 The gate has teeth, but a manifest that is not gated rots. Until real repos
 block on it, io-surface is a very good documentation linter.
 
-- Wire the gate into the pilot repos (dnsblockd reverse gate + Nix check;
-  InboxClean CI) and retire the duplicate extractor there
+- Wire the gate into the pilot repos (dnsblockd reverse gate + Nix check —
+  the reverse gate unblocks through GitHub issue #5, manifest-first
+  `init --force`; InboxClean CI) and retire the duplicate extractor there
 - One honest pass over dnsblockd's hand-ported manifest (regenerate facts,
   re-port the prose into claims)
 - BuildFlow provider registration so `./bin/dev` runs the gate fleet-wide
@@ -36,6 +37,9 @@ not exist yet. Cheapest fix first.
   source: `durable` write sites without a temp+rename are the test-gap list —
   see README's write-non-atomic rule card for the decided semantics)
 - Baseline burn-down section in `render` (count, oldest entry, age)
+- Lint-summary count of closer-missing findings dropped by `claims.ownership`
+  (how often the caller/helper hand-off policy actually absorbs a finding)
+- The errorfamily code in `--format json` failure outputs
 
 ### 3. Raise the extraction ceiling
 
@@ -55,6 +59,10 @@ stop calling the inventory complete.
   captures only — precise stays this theme's own track)
 - Confidence distribution visible in every report (the `extract --stats`
   histogram shipped 2026-11-15; per-site confidence is still not extracted)
+- `manifest.LoadOptions.SkipConstraints` so `render` can show the inventory
+  of a violating manifest (today every non-check caller of `manifest.Load`
+  still dies at load)
+- Per-site (not per-function) error-coding audit
 
 (Shipped out of this theme: seams declared as data — manifest `via` values
 override the built-in table, TODO 20 — and cross-package seams, TODO 21,
@@ -79,6 +87,9 @@ closed-enum `capabilities` section (schema v1.1) → advisory rules
 `capability-drift` (absorbed set ≠ committed set) → GitHub-only CI job keeps
 the facts fresh. Every graph-tier finding starts info/warning and never exits 1;
 promotion to gate goes through an explicit `enforcement` policy decision.
+Landed 2026-11-22 (unreleased until v0.8.0): `absorb` ingests the capslock
+JSON, the scaffold writes `capabilities.cue`, the `shadow-capability` rule
+fires, and advisory drift reports via `absorb --check`.
 
 Deliberately NOT this theme: embedding capslock's analyzer (unstable internal
 API, heavyweight deps would break hermeticity), and a dashboard (render stays
@@ -204,8 +215,13 @@ bridge deferred until a consumer exists; golangci composition rejected.
     gain advisory direct-edge tiers for them. Cost accepted: schema version
     bump + taxonomy-freeze process (the #CapabilityName enum and the
     `internal/capability` mapping grow together, same train as Q6's
-    ownership field — one v1.3 session can carry both). Implementation is
-    unscheduled; tracked as TODO row #136.
+    ownership field — one v1.3 session can carry both).
+    **Implemented 2026-11-22 (combined v1.3 train, unreleased until
+    v0.8.0):** `absorb` stores the seven runtime-power names as package-level
+    facts, `#CapabilityName` in `internal/scaffold/schema.cue` is a closed
+    ten, and the advisory rule `runtime-power-direct` (info,
+    baseline-suppressible, never gate-failing) is the 16th gate rule
+    (`internal/check/check.go`).
 - **Q6 (ADR, superb plan T18) — should claims grow an `ownership` field
   (v1.3) so `closer-missing` understands handle hand-off?** The closer-missing
   detector already suppresses the obvious transfer shapes (passing the handle
@@ -230,13 +246,16 @@ bridge deferred until a consumer exists; golangci composition rejected.
     a class of sites.
   - **Decision recorded 2026-11-08 (owner):** v1.3 scope RATIFIED —
     `claims.ownership: "self" | "caller" | "helper"` as designed, additive
-    default-on-absent, helper-naming mechanism included. Design-only: nothing
-    is implemented yet; implementation is a future schema-v1.3 session
-    (schema version bump per the taxonomy freeze). Until that session, the
-    frozen architecture holds and no rule reads the field.
+    default-on-absent, helper-naming mechanism included.
+    **Implemented 2026-11-22 in the same combined v1.3 train as Q5
+    (unreleased until v0.8.0; final semantics owner-decided 2026-12-06):**
+    a `caller` claim drops the closer-missing finding only when the AST sees
+    the handle returned or stored, otherwise the finding stays and names the
+    uncovered claim; a `helper` claim drops it only when the named helper is
+    really called in the function.
   - **Session shape ratified 2026-11-08 (owner, N19 batch): ONE combined
     v1.3 train** carrying both scopes (runtime-power capabilities +
-    claims.ownership). TODO row #136 owns the session; #138 closed.
+    claims.ownership).
 
 ## Non-goals
 
