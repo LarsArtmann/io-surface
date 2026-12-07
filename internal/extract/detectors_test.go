@@ -1,6 +1,8 @@
 package extract
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -410,6 +412,213 @@ func TestDetectorRuleSeverities(t *testing.T) {
 		}
 		if !valid[def.Severity] {
 			t.Errorf("rule %s ships off-vocabulary severity %q (want one of the Severity constants)", def.Name, string(def.Severity))
+		}
+	}
+}
+
+// TestDetectCloserMissing_HandleEscapes pins the escape flag's contract: it
+// is true only when the handle value itself leaves the function (returned,
+// stored on an assignment's right-hand side, nested in a stored composite
+// literal, or sent), and false when the handle is merely used inside such a
+// statement. The direct shapes (return f, registry = f) are already
+// silenced by the conservative ownership classifier, so they never reach an
+// observation; the rows below are the shapes that still fire and whose flag
+// the lint face reads to corroborate a claims.ownership="caller" claim.
+func TestDetectCloserMissing_HandleEscapes(t *testing.T) {
+	root := t.TempDir()
+	src := `package store
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"os"
+)
+
+var (
+	ch       = make(chan *os.File, 1)
+	bodies   = map[string]io.ReadCloser{}
+	registry = map[string]*os.File{}
+	closers  []*os.File
+	errNil   = errors.New("nil")
+)
+
+type server2 struct{ body io.ReadCloser }
+
+const key = "k"
+
+func drain(io.Reader) {}
+
+func returnedInSlice(path string) ([]io.Closer, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+
+	return []io.Closer{f}, nil
+}
+
+func storedInSlice(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	closers = []*os.File{f}
+
+	return nil
+}
+
+func sentOnChannel(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	ch <- f
+
+	return nil
+}
+
+func readThroughHandle(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	buf := make([]byte, 32)
+	n, _ := f.Read(buf)
+
+	return buf[:n], nil
+}
+
+func methodNameLogged(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	_ = f.Name()
+
+	return nil
+}
+
+func usedInIfCondition(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	if f == nil {
+		return errNil
+	}
+
+	return nil
+}
+
+func bodyStoredInMap(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	bodies[key] = resp.Body
+
+	return nil
+}
+
+func bodyInStructKeyValue(url string) (any, error) {
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, err
+	}
+
+	return &server2{body: resp.Body}, nil
+}
+
+func bodyDrained(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	_, _ = io.ReadAll(resp.Body)
+
+	return nil
+}
+
+func bodyPassedToHelper(url string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	drain(resp.Body)
+
+	return nil
+}
+
+func directReturn(path string) (io.Closer, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+
+	return f, nil
+}
+
+func directStore(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	registry[key] = f
+
+	return nil
+}
+`
+	if err := os.WriteFile(filepath.Join(root, "store.go"), []byte(src), 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	all := observationsBySite(t, root, RuleCloserMissing)
+	// Key by function name so the test does not depend on how a bare
+	// temp directory maps to a package path.
+	got := map[string][]Observation{}
+	for site, obs := range all {
+		got[site[strings.LastIndex(site, ".")+1:]] = obs
+	}
+
+	tests := []struct {
+		name string
+		// wantObs is false for shapes the conservative classifier silences.
+		wantObs     bool
+		wantEscapes bool
+	}{
+		// A composite literal is the only store shape the conservative
+		// classifier lets through for the plain ident (return f, m[k] = f
+		// and ch <- f are silenced as transfers); the body variant is
+		// neutral to field access, so it covers the other store shapes.
+		{"returnedInSlice", true, true},
+		{"storedInSlice", true, true},
+		{"readThroughHandle", true, false},
+		{"methodNameLogged", true, false},
+		{"usedInIfCondition", true, false},
+		{"bodyStoredInMap", true, true},
+		{"bodyInStructKeyValue", true, true},
+		{"bodyDrained", true, false},
+		{"bodyPassedToHelper", true, false},
+		{"sentOnChannel", false, false},
+		{"directReturn", false, false},
+		{"directStore", false, false},
+	}
+	for _, tc := range tests {
+		obs := got[tc.name]
+		if !tc.wantObs {
+			if len(obs) != 0 {
+				t.Errorf("%s: the conservative classifier must silence it, got %+v", tc.name, obs)
+			}
+
+			continue
+		}
+		if len(obs) != 1 {
+			t.Errorf("%s: %d observations, want 1 (all: %+v)", tc.name, len(obs), obs)
+
+			continue
+		}
+		if obs[0].HandleEscapes != tc.wantEscapes {
+			t.Errorf("%s: HandleEscapes = %v, want %v", tc.name, obs[0].HandleEscapes, tc.wantEscapes)
 		}
 	}
 }

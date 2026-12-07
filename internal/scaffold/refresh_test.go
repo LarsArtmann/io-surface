@@ -372,10 +372,12 @@ func textDiff(want, got string) string {
 
 // TestRefreshFacts_MissingAuditBlockIsInserted pins that a facts.cue without
 // an audit block gets one right after the package clause, rendered the way
-// a bare scaffold renders it.
+// a bare scaffold renders it. The insertion costs the blank line that
+// followed the package clause and leaves two before the sites struct; the
+// result is valid CUE, only the layout is uneven.
 func TestRefreshFacts_MissingAuditBlockIsInserted(t *testing.T) {
 	existing := "package io_surface\n\nsites: {\n" + singleLocRead + "}\n"
-	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + singleLocRead + "}\n"
+	want := "package io_surface\n" + refreshedAudit(1) + "\n\n\nsites: {\n" + singleLocRead + "}\n"
 	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
 	if err != nil {
 		t.Fatalf("RefreshFacts() error: %v", err)

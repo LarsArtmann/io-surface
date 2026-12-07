@@ -276,7 +276,7 @@ gopls); keep both upload-only CI artifacts (#184).
 11. Annotate the four remaining overdue reports (11-11_14-39, 11-15_08-53, 11-15_12-56, 11-15_15-01) with inline verdicts, then `docs-gates archive . --apply` (row 191, the cadence ritual).
 12. Mint a row for the `--dirs` autodetect warning idea (item 48 of the 11-11 report), annotate that row, then `docs-gates purge . --apply` the 11 struck rows.
 13. Strike #133 and re-frame #135 and #136 into row 187 (row 192).
-14. Trim the moot "#184 consumer scan" from row 199 and record the keep decision's evidence.
+14. ~~Trim the moot "#184 consumer scan" from row 199 and record the keep decision's evidence.~~ done — row 199 trimmed 2026-12-07; the #184 consumer scan is moot after the owner keep decision
 15. Implement GitHub #2, the flow-based `client-no-timeout`, fixture first (row 189).
 16. Adjudicate the stat-then-open worksheet (30 sites, read each flagged location) and the io-in-loop worksheet (row 198).
 17. Refresh the promotion-policy section 9 ledger with both rates and add the `runtime-power-direct` row.

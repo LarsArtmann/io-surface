@@ -402,9 +402,11 @@ func (s *escapeScan) Visit(n ast.Node) ast.Visitor {
 }
 
 // chainIsValue reports whether every node from child up to the nearest
-// return, assignment or send is a transparent value container, so the child
-// is the value that leaves. Anything else on the way (a selector, a call, a
-// binary or index expression, a conversion) means the handle is consumed.
+// return, assignment or send is a transparent value container (a composite
+// literal element or key-value, a parenthesized copy, the address of a
+// composite literal), so the child is the value that leaves. Anything else
+// on the way (a selector, a call, a binary or index expression, a
+// conversion) means the handle is consumed.
 func (s *escapeScan) chainIsValue(child ast.Node) bool {
 	for i := len(s.stack) - 1; i >= 0; i-- {
 		switch p := s.stack[i].(type) {
@@ -426,8 +428,11 @@ func (s *escapeScan) chainIsValue(child ast.Node) bool {
 				return false
 			}
 			child = p
-		case *ast.ParenExpr:
-			if p.X != child {
+		case *ast.UnaryExpr:
+			// Only the address of a composite literal is transparent
+			// (&server{conn: f} stores f inside the struct it points to);
+			// a dereference or arithmetic reads a value out.
+			if p.Op != token.AND || p.X != child {
 				return false
 			}
 			child = p

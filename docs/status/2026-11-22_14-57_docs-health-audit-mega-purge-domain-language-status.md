@@ -66,7 +66,7 @@
 5. Decide CHANGELOG purge-bullet grouping for the release note (§e6) — fold into the #173 cut.
 6. Schema-v1.3 session **#135 + #136** — spike ready (`docs/planning/2026-11-15_schema-v13-spike.md`).
 7. File upstream **#50** (Capslock phantom-NETWORK; repro packet ready, owner publish order) — then **#133** (go-finding propertyBag; draft ready).
-8. docs-gates upstream batch **#178**: §f heading-shape warning + the purge semantic guard from §d1/§e1.
+8. ~~docs-gates upstream batch **#178**: §f heading-shape warning + the purge semantic guard from §d1/§e1.~~ done — docs-gates#9 and docs-gates#10 filed 2026-11-22 (TODO #178 struck, report 2026-11-22_20-31 section a5)
 9. SKILLS repo **#179**: audit-all matcher facts into the docs-health skill.
 10. BuildFlow **#180**: daemon-commit intent confirm + vendorHash AGENTS courtesy line.
 11. `scripts/fp-sample.sh` **#175** (§7 N≥30 sampler feeding #172's policy).
