@@ -147,34 +147,27 @@ scope: {in: [], out: []}
 	}
 }
 
-// TestRun_OwnershipModulation pins the v1.3 Q6 semantics on the real
-// detector tree: a `caller` claim drops closer-missing unconditionally (the
-// declared transfer-out covers shapes the AST cannot see), a `helper` claim
-// drops only when the named helper is really called in the enclosing
-// function, and a helper claim that names a call the function never makes
-// KEEPS the finding (a lying claim must not silence the detector).
-func TestRun_OwnershipModulation(t *testing.T) {
-	dir := t.TempDir()
-	manifestFiles := map[string]string{
-		"schema.cue": schemaOf(t),
-		"facts.cue": `package io_surface
+// uncoveredClause is the bracket clause a kept finding carries when a
+// `caller` claim is contradicted by the code (HandleEscapes false).
+const uncoveredClause = " [claims.ownership=caller does not cover this site: the handle is neither returned nor stored here]"
 
-sites: {
-	"internal/store.leakUsedNotClosed": {
-		location: ["internal/store/closers.go:21"]
-		family:   "file-read"
-	}
-	"internal/store.leakNeverUsed": {
-		location: ["internal/store/closers.go:11"]
-		family:   "file-read"
-	}
-	"cmd/app.leakBody": {
-		location: ["cmd/app/http.go:11"]
-		family:   "outbound"
-	}
-}
-`,
-		"claims.cue": `package io_surface
+// TestRun_OwnershipModulation pins the v1.3 Q6 semantics on real detector
+// trees. A `caller` claim is corroborated, not trusted: it drops
+// closer-missing only when the detector saw the handle escape (returned or
+// stored); when the handle never leaves the function the finding is KEPT
+// and its message names the uncovered claim, because a claim the code
+// contradicts must not silence the detector. A `helper` claim drops only
+// when the named helper is really called in the enclosing function, and a
+// helper claim that names a call the function never makes KEEPS the
+// finding. Unclaimed sites keep the finding (self default).
+//
+// The escape case needs its own tiny tree: none of the shared fixture's
+// closer-missing sites hands the handle off, and the detector already
+// suppresses the direct shapes (return f, sink = f), so the stored-into-a-
+// slice shape below is the one that still fires with HandleEscapes true.
+func TestRun_OwnershipModulation(t *testing.T) {
+	fixtureRoot := "../../testdata/detectors"
+	fixtureClaims := `package io_surface
 
 sites: {
 	"internal/store.leakUsedNotClosed": claims: ownership: "caller"
@@ -187,46 +180,195 @@ sites: {
 		helper:    "store.drain"
 	}
 }
-`,
-		"baseline.cue": "package io_surface\n\nbaseline: []\n",
-		"meta.cue": `package io_surface
+`
+	fixtureMeta := `package io_surface
 
 audit: {commit: "abc", date: "2026-11-22", claims: 3, method: "test audit"}
 scope: {in: [], out: []}
-`,
-	}
-	manifestPath := filepath.Join(dir, "docs", "architecture", "io-surface")
-	if err := os.MkdirAll(manifestPath, 0o755); err != nil {
-		t.Fatalf("mkdir: %v", err)
-	}
-	for name, body := range manifestFiles {
-		if err := os.WriteFile(filepath.Join(manifestPath, name), []byte(body), 0o644); err != nil {
-			t.Fatalf("write %s: %v", name, err)
-		}
+`
+	factsOf := func(siteLines string) string {
+		return "package io_surface\n\nsites: {\n" + siteLines + "}\n"
 	}
 
-	rep, err := Run("../../testdata/detectors", Options{Manifest: manifestPath})
+	escapeRoot := t.TempDir()
+	escapeSrc := `package store
+
+import "os"
+
+var registry []*os.File
+
+// handedOff stores the handle in a package-level registry: the AST sees the
+// store, so a caller claim is corroborated.
+func handedOff(path string) error {
+	f, err := os.Open(path)
 	if err != nil {
-		t.Fatalf("run: %v", err)
+		return err
 	}
-	present := map[string]bool{}
-	for _, f := range rep.Findings {
-		if f.Rule == RuleID("closer-missing") {
-			present[f.ID] = true
-		}
+	registry = []*os.File{f}
+
+	return nil
+}
+
+// keptLocally only reads the handle: nothing is returned or stored, so a
+// caller claim here is contradicted by the code.
+func keptLocally(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
 	}
-	if present["internal/store.leakUsedNotClosed"] {
-		t.Error("caller claim must drop closer-missing (declared transfer-out policy)")
+	_ = len(f.Name())
+
+	return nil
+}
+`
+	if err := os.MkdirAll(filepath.Join(escapeRoot, "internal", "store"), 0o755); err != nil {
+		t.Fatalf("mkdir source: %v", err)
 	}
-	if present["cmd/app.leakBody"] {
-		t.Error("helper claim whose helper is really called (io.ReadAll) must drop closer-missing")
+	if err := os.WriteFile(filepath.Join(escapeRoot, "internal", "store", "closers.go"), []byte(escapeSrc), 0o644); err != nil {
+		t.Fatalf("write source: %v", err)
 	}
-	if !present["internal/store.leakNeverUsed"] {
-		t.Error("helper claim naming an uncalled helper (store.drain) must KEEP closer-missing")
+	escapeFacts := factsOf(`	"internal/store.handedOff": {
+		location: ["internal/store/closers.go:11"]
+		family:   "file-read"
 	}
-	if !present["cmd/app.statusOnlyLeak"] {
-		t.Error("unclaimed site keeps the finding (self default)")
+	"internal/store.keptLocally": {
+		location: ["internal/store/closers.go:22"]
+		family:   "file-read"
 	}
+`)
+	fixtureFacts := factsOf(`	"internal/store.leakUsedNotClosed": {
+		location: ["internal/store/closers.go:21"]
+		family:   "file-read"
+	}
+	"internal/store.leakNeverUsed": {
+		location: ["internal/store/closers.go:11"]
+		family:   "file-read"
+	}
+	"cmd/app.leakBody": {
+		location: ["cmd/app/http.go:11"]
+		family:   "outbound"
+	}
+`)
+	escapeClaims := `package io_surface
+
+sites: {
+	"internal/store.handedOff": claims: ownership: "caller"
+	"internal/store.keptLocally": claims: ownership: "caller"
+}
+`
+	escapeMeta := `package io_surface
+
+audit: {commit: "abc", date: "2026-11-22", claims: 2, method: "test audit"}
+scope: {in: [], out: []}
+`
+
+	tests := []struct {
+		name        string
+		root        string
+		files       map[string]string
+		site        string
+		wantPresent bool
+		wantClause  bool
+	}{
+		{
+			name:  "caller claim, handle stored (HandleEscapes true) drops the finding",
+			root:  escapeRoot,
+			files: manifestFiles("schema.cue", schemaOf(t), "facts.cue", escapeFacts, "claims.cue", escapeClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", escapeMeta),
+			site:  "internal/store.handedOff",
+		},
+		{
+			name:        "caller claim, handle never returned or stored (HandleEscapes false) keeps the finding with the clause",
+			root:        escapeRoot,
+			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", escapeFacts, "claims.cue", escapeClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", escapeMeta),
+			site:        "internal/store.keptLocally",
+			wantPresent: true,
+			wantClause:  true,
+		},
+		{
+			name:        "caller claim on the shared fixture, handle only read, keeps the finding with the clause",
+			root:        fixtureRoot,
+			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			site:        "internal/store.leakUsedNotClosed",
+			wantPresent: true,
+			wantClause:  true,
+		},
+		{
+			name:  "helper claim whose helper is really called (io.ReadAll) drops the finding",
+			root:  fixtureRoot,
+			files: manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			site:  "cmd/app.leakBody",
+		},
+		{
+			name:        "helper claim naming an uncalled helper (store.drain) keeps the finding",
+			root:        fixtureRoot,
+			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			site:        "internal/store.leakNeverUsed",
+			wantPresent: true,
+		},
+		{
+			name:        "unclaimed site keeps the finding (self default)",
+			root:        fixtureRoot,
+			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			site:        "cmd/app.statusOnlyLeak",
+			wantPresent: true,
+		},
+	}
+
+	// Reports are cached per root so the table shares one run per tree.
+	reports := map[string]*check.Report{}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep, ok := reports[tc.root]
+			if !ok {
+				dir := filepath.Join(t.TempDir(), "docs", "architecture", "io-surface")
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatalf("mkdir manifest: %v", err)
+				}
+				for name, body := range tc.files {
+					if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+						t.Fatalf("write %s: %v", name, err)
+					}
+				}
+				var err error
+				if rep, err = Run(tc.root, Options{Manifest: dir}); err != nil {
+					t.Fatalf("run: %v", err)
+				}
+				reports[tc.root] = rep
+			}
+			var got *check.Finding
+			for i := range rep.Findings {
+				f := &rep.Findings[i]
+				if f.Rule == RuleID("closer-missing") && f.ID == tc.site {
+					got = f
+				}
+			}
+			switch {
+			case !tc.wantPresent && got != nil:
+				t.Errorf("site %s must drop closer-missing, got %q", tc.site, got.Message)
+			case !tc.wantPresent:
+				return
+			case tc.wantPresent && got == nil:
+				t.Fatalf("site %s must keep closer-missing, finding absent", tc.site)
+			}
+			if has := strings.Contains(got.Message, uncoveredClause); has != tc.wantClause {
+				t.Errorf("site %s clause present = %v, want %v (message %q)", tc.site, has, tc.wantClause, got.Message)
+			}
+		})
+	}
+}
+
+// manifestFiles builds a manifest directory's file bodies from name/body
+// pairs; an odd tail is a bug in the caller, so it panics like a bad key.
+func manifestFiles(pairs ...string) map[string]string {
+	if len(pairs)%2 != 0 {
+		panic("manifestFiles: odd number of arguments")
+	}
+	out := make(map[string]string, len(pairs)/2)
+	for i := 0; i < len(pairs); i += 2 {
+		out[pairs[i]] = pairs[i+1]
+	}
+
+	return out
 }
 
 // schemaOf reads the real standard schema (cycle-free, like the manifest
