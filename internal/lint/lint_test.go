@@ -262,6 +262,9 @@ audit: {commit: "abc", date: "2026-11-22", claims: 2, method: "test audit"}
 scope: {in: [], out: []}
 `
 
+	escapeFiles := manifestFiles("schema.cue", schemaOf(t), "facts.cue", escapeFacts, "claims.cue", escapeClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", escapeMeta)
+	fixtureFiles := manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta)
+
 	tests := []struct {
 		name        string
 		root        string
@@ -273,13 +276,13 @@ scope: {in: [], out: []}
 		{
 			name:  "caller claim, handle stored (HandleEscapes true) drops the finding",
 			root:  escapeRoot,
-			files: manifestFiles("schema.cue", schemaOf(t), "facts.cue", escapeFacts, "claims.cue", escapeClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", escapeMeta),
+			files: escapeFiles,
 			site:  "internal/store.handedOff",
 		},
 		{
 			name:        "caller claim, handle never returned or stored (HandleEscapes false) keeps the finding with the clause",
 			root:        escapeRoot,
-			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", escapeFacts, "claims.cue", escapeClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", escapeMeta),
+			files:       escapeFiles,
 			site:        "internal/store.keptLocally",
 			wantPresent: true,
 			wantClause:  true,
@@ -287,7 +290,7 @@ scope: {in: [], out: []}
 		{
 			name:        "caller claim on the shared fixture, handle only read, keeps the finding with the clause",
 			root:        fixtureRoot,
-			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			files:       fixtureFiles,
 			site:        "internal/store.leakUsedNotClosed",
 			wantPresent: true,
 			wantClause:  true,
@@ -295,20 +298,20 @@ scope: {in: [], out: []}
 		{
 			name:  "helper claim whose helper is really called (io.ReadAll) drops the finding",
 			root:  fixtureRoot,
-			files: manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			files: fixtureFiles,
 			site:  "cmd/app.leakBody",
 		},
 		{
 			name:        "helper claim naming an uncalled helper (store.drain) keeps the finding",
 			root:        fixtureRoot,
-			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			files:       fixtureFiles,
 			site:        "internal/store.leakNeverUsed",
 			wantPresent: true,
 		},
 		{
 			name:        "unclaimed site keeps the finding (self default)",
 			root:        fixtureRoot,
-			files:       manifestFiles("schema.cue", schemaOf(t), "facts.cue", fixtureFacts, "claims.cue", fixtureClaims, "baseline.cue", "package io_surface\n\nbaseline: []\n", "meta.cue", fixtureMeta),
+			files:       fixtureFiles,
 			site:        "cmd/app.statusOnlyLeak",
 			wantPresent: true,
 		},
