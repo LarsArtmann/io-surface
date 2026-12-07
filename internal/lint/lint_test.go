@@ -161,16 +161,16 @@ const uncoveredClause = " [claims.ownership=caller does not cover this site: the
 // helper claim that names a call the function never makes KEEPS the
 // finding. Unclaimed sites keep the finding (self default).
 //
-// The escape case needs its own tiny tree: none of the shared fixture's
-// closer-missing sites hands the handle off, and the detector already
-// suppresses the direct shapes (return f, sink = f), so the stored-into-a-
-// slice shape below is the one that still fires with HandleEscapes true.
+// The two caller rows run on their own tiny tree so each pins one value of
+// HandleEscapes by construction: the detector already suppresses the direct
+// hand-off shapes (return f, sink = f), so the registry-store below is a
+// shape that still fires with the handle visibly stored, and the log-only
+// function never mentions the handle inside a return or assignment.
 func TestRun_OwnershipModulation(t *testing.T) {
 	fixtureRoot := "../../testdata/detectors"
 	fixtureClaims := `package io_surface
 
 sites: {
-	"internal/store.leakUsedNotClosed": claims: ownership: "caller"
 	"cmd/app.leakBody": claims: {
 		ownership: "helper"
 		helper:    "io.ReadAll"
@@ -183,7 +183,7 @@ sites: {
 `
 	fixtureMeta := `package io_surface
 
-audit: {commit: "abc", date: "2026-11-22", claims: 3, method: "test audit"}
+audit: {commit: "abc", date: "2026-11-22", claims: 2, method: "test audit"}
 scope: {in: [], out: []}
 `
 	factsOf := func(siteLines string) string {
@@ -193,7 +193,10 @@ scope: {in: [], out: []}
 	escapeRoot := t.TempDir()
 	escapeSrc := `package store
 
-import "os"
+import (
+	"fmt"
+	"os"
+)
 
 var registry []*os.File
 
@@ -209,14 +212,14 @@ func handedOff(path string) error {
 	return nil
 }
 
-// keptLocally only reads the handle: nothing is returned or stored, so a
+// keptLocally only logs the handle: nothing is returned or stored, so a
 // caller claim here is contradicted by the code.
 func keptLocally(path string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
-	_ = len(f.Name())
+	fmt.Fprintln(os.Stderr, f.Name())
 
 	return nil
 }
@@ -228,11 +231,11 @@ func keptLocally(path string) error {
 		t.Fatalf("write source: %v", err)
 	}
 	escapeFacts := factsOf(`	"internal/store.handedOff": {
-		location: ["internal/store/closers.go:11"]
+		location: ["internal/store/closers.go:10"]
 		family:   "file-read"
 	}
 	"internal/store.keptLocally": {
-		location: ["internal/store/closers.go:22"]
+		location: ["internal/store/closers.go:23"]
 		family:   "file-read"
 	}
 `)
@@ -284,14 +287,6 @@ scope: {in: [], out: []}
 			root:        escapeRoot,
 			files:       escapeFiles,
 			site:        "internal/store.keptLocally",
-			wantPresent: true,
-			wantClause:  true,
-		},
-		{
-			name:        "caller claim on the shared fixture, handle only read, keeps the finding with the clause",
-			root:        fixtureRoot,
-			files:       fixtureFiles,
-			site:        "internal/store.leakUsedNotClosed",
 			wantPresent: true,
 			wantClause:  true,
 		},
