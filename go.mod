@@ -5,7 +5,7 @@ go 1.27
 require (
 	cuelang.org/go v0.17.1
 	github.com/larsartmann/cmdguard/v5 v5.1.0
-	github.com/larsartmann/go-atomic-write v0.6.2
+	github.com/larsartmann/go-atomic-write v0.7.0
 	github.com/larsartmann/go-error-family v0.12.0
 	github.com/larsartmann/go-finding v1.16.0
 	github.com/larsartmann/go-finding/toolsdk v1.16.0
