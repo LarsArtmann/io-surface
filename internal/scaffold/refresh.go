@@ -83,8 +83,7 @@ func RefreshFacts(existing []byte, sites []*extract.Site, date, commit string, s
 	if audit := topStruct(file, "audit"); audit != nil {
 		r.refreshAudit(audit, sites, date, commit)
 	} else {
-		// A blank line keeps the block apart from the package clause.
-		r.insert(offset(afterPackage(file)), "\n"+auditBlock(sites, date, commit))
+		r.insertAudit(file, sites, date, commit)
 	}
 	for _, name := range [...]string{"scope", "enforcement"} {
 		declared, err := siblingDeclares(siblings, name)
@@ -304,7 +303,9 @@ func (r *refresher) refreshAudit(audit *ast.StructLit, sites []*extract.Site, da
 	for _, v := range values {
 		field := fieldOf(audit, v.name)
 		if field == nil || field.Value == nil {
-			r.insertInto(audit.Rbrace, indent+v.name+": "+v.value+"\n")
+			// The names are padded to the width of the longest one, as the
+			// scaffold's audit block pads them.
+			r.insertInto(audit.Rbrace, fmt.Sprintf("%s%-7s %s\n", indent, v.name+":", v.value))
 
 			continue
 		}
@@ -423,6 +424,25 @@ func factsBlock(indent string, s *extract.Site) string {
 	fmt.Fprintf(&b, "%s}\n", indent)
 
 	return b.String()
+}
+
+// insertAudit writes the audit block of a file that has none: right behind
+// the package clause, with one blank line on each side, the way a bare
+// scaffold lays it out. The layout whitespace that followed the package
+// clause is replaced rather than kept, so the blank lines are one and one
+// whatever the file had; a comment in front of the first declaration is not
+// whitespace and stays where it is.
+func (r *refresher) insertAudit(file *ast.File, sites []*extract.Site, date, commit string) {
+	start := offset(afterPackage(file))
+	end := start
+	for end < len(r.src) && isSpaceOrNewline(r.src[end]) {
+		end++
+	}
+	blank := ""
+	if afterPackage(file).IsValid() {
+		blank = "\n\n" // the newline of the package line and one blank line
+	}
+	r.splices = append(r.splices, splice{start: start, end: end, text: blank + auditBlock(sites, date, commit) + "\n"})
 }
 
 // afterPackage returns the node after which a missing top-level block is
@@ -553,3 +573,8 @@ func offset(pos token.Pos) int {
 
 // isNewline reports whether c ends a line.
 func isNewline(c byte) bool { return c == '\n' || c == '\r' }
+
+// isSpaceOrNewline reports whether c is layout whitespace only.
+func isSpaceOrNewline(c byte) bool {
+	return c == ' ' || c == '\t' || isNewline(c)
+}
