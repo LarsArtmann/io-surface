@@ -16,11 +16,16 @@
 // reports stay, because they are declarations rather than facts; regenerating
 // the file from the bare extraction would drop them (issue #5).
 //
-// All sibling .cue files of the same package (claims.cue, baseline.cue,
-// capabilities.cue, anything else hand-added) are handed to the refresh so a
-// top-level scope or enforcement field declared in a sibling is removed from
-// facts.cue: the sibling wins under unification, and a second copy can only
-// conflict. When no sibling declares them, the existing declarations stay.
+// All sibling .cue files of the same package (schema.cue, claims.cue,
+// baseline.cue, capabilities.cue, anything else hand-added) are handed to the
+// refresh. A sibling takes a top-level scope or enforcement field away from
+// facts.cue only when it binds that field to a value: a non-optional field
+// whose value is a basic literal, a struct literal or a list literal. The
+// sibling then wins under unification and a second copy can only conflict.
+// A constraint is not a value: schema.cue rules over both fields
+// (enforcement?: "gate" | "audit", scope: #Scope) in every standard manifest
+// and leaves them in facts.cue. In every other case the existing
+// declarations stay.
 //
 // Green-by-construction: the snapshot IS the current tree, so the first
 // `check` passes and can only fail on I/O added afterwards.
@@ -71,8 +76,12 @@ func Files(root string, sites []*extract.Site, date string) map[string][]byte {
 // A forced refresh over an existing facts.cue is manifest-first: the file is
 // read back and merged with the extraction through RefreshFacts, so declared
 // sites the extractor cannot see survive (issue #5). Every other .cue file
-// of the package is handed over as a sibling, so a scope or enforcement
-// declared there wins and is dropped from facts.cue. A sibling that cannot
+// of the package is handed over as a sibling. A sibling that binds the
+// top-level scope or enforcement to a value (a non-optional field whose value
+// is a basic literal, a struct literal or a list literal) wins and that field
+// is dropped from facts.cue; a constraint never does, so the schema file of
+// every standard manifest (enforcement?: "gate" | "audit", scope: #Scope)
+// leaves the manifest's own policy and scope in place. A sibling that cannot
 // be read, or a refresh error, fails Write before anything is written: there
 // is deliberately no fallback to the bare regeneration, since that fallback
 // is exactly the data loss the merge prevents. A directory without
