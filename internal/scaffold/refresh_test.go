@@ -75,7 +75,11 @@ const (
 `
 )
 
-// refreshedAudit is committedAudit after a refresh that saw claims locations.
+// refreshedAudit is committedAudit after a refresh. claims counts the
+// distinct locations across every site handed to RefreshFacts, weak-tier
+// sites included, because the audit block is stamped exactly as a bare
+// scaffold stamps it (countLocations): the number does not depend on which
+// of the sites end up with an entry under sites.
 func refreshedAudit(claims int) string {
 	return fmt.Sprintf(`audit: {
 	commit: %q
@@ -132,7 +136,7 @@ func TestRefreshFacts(t *testing.T) {
 	}
 `, true),
 			sites: []*extract.Site{reported},
-			want: sitesFile(refreshedAudit(1), committedRead+`	"z.Declared": {
+			want: sitesFile(refreshedAudit(2), committedRead+`	"z.Declared": {
 		extractable: false
 		claims: resource: "timer wheel"
 	}
@@ -273,35 +277,52 @@ func TestRefreshFacts(t *testing.T) {
 				refreshSite("n.New", "ipc-subprocess", []string{"n.go:9"}, []string{"exec.Command"}),
 				refreshSite("weak.Token", "", []string{"w.go:1"}, nil),
 			},
-			want: sitesFile(refreshedAudit(2), committedRead+
+			want: sitesFile(refreshedAudit(4), committedRead+
 				scaffoldEntry(refreshSite("n.New", "ipc-subprocess", []string{"n.go:9"}, []string{"exec.Command"})), true),
 		},
 		{
 			name:     "hand-written scope and enforcement stay without a sibling",
 			existing: sitesFile(committedAudit, committedRead, true),
 			sites:    []*extract.Site{reported},
-			want:     sitesFile(refreshedAudit(1), committedRead, true),
+			want:     sitesFile(refreshedAudit(2), committedRead, true),
+		},
+		{
+			// schema.cue sits beside every facts.cue and constrains both
+			// fields without binding a value. That is no declaration: it
+			// must not cost the manifest its own enforcement and scope.
+			name:     "a sibling that only constrains scope and enforcement is no declaration: both stay",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			siblings: [][]byte{[]byte("package io_surface\n\nenforcement?: \"gate\" | \"audit\"\n\nscope: #Scope\n")},
+			want:     sitesFile(refreshedAudit(2), committedRead, true),
+		},
+		{
+			name:     "a sibling's reference-bound scope is no declaration either",
+			existing: sitesFile(committedAudit, committedRead, true),
+			sites:    []*extract.Site{reported},
+			siblings: [][]byte{[]byte("package io_surface\n\nscope: defaultScope\n")},
+			want:     sitesFile(refreshedAudit(2), committedRead, true),
 		},
 		{
 			name:     "scope yields to a sibling, enforcement stays",
 			existing: sitesFile(committedAudit, committedRead, true),
 			sites:    []*extract.Site{reported},
 			siblings: [][]byte{scopeSibling},
-			want:     packageClause + refreshedAudit(1) + "\n\n" + committedEnforcement + "\n\n\nsites: {\n" + committedRead + "}\n",
+			want:     packageClause + refreshedAudit(2) + "\n\n" + committedEnforcement + "\n\n\nsites: {\n" + committedRead + "}\n",
 		},
 		{
 			name:     "enforcement yields to a sibling, scope stays",
 			existing: sitesFile(committedAudit, committedRead, true),
 			sites:    []*extract.Site{reported},
 			siblings: [][]byte{enforcementSibling},
-			want:     packageClause + refreshedAudit(1) + "\n\n\n" + committedScope + "\n\nsites: {\n" + committedRead + "}\n",
+			want:     packageClause + refreshedAudit(2) + "\n\n\n" + committedScope + "\n\nsites: {\n" + committedRead + "}\n",
 		},
 		{
 			name:     "scope and enforcement yield to siblings, a sibling without either is fine",
 			existing: sitesFile(committedAudit, committedRead, true),
 			sites:    []*extract.Site{reported},
 			siblings: [][]byte{[]byte("package io_surface\n\nsites: \"a.Read\": claims: resource: \"x\"\n"), scopeSibling, enforcementSibling},
-			want:     sitesFile(refreshedAudit(1), committedRead, false),
+			want:     sitesFile(refreshedAudit(2), committedRead, false),
 		},
 		{
 			name:     "audit carries the new commit, date, location count and method; a missing sub-field is appended",
@@ -330,7 +351,7 @@ func TestRefreshFacts(t *testing.T) {
 			want: sitesFile(`audit: {
 	commit: "fff000"
 	date:   "2026-12-07"
-	claims: 1
+	claims: 2
 	method: "hand" + "written"
 }`, committedRead, true),
 		},
@@ -371,13 +392,11 @@ func textDiff(want, got string) string {
 }
 
 // TestRefreshFacts_MissingAuditBlockIsInserted pins that a facts.cue without
-// an audit block gets one right after the package clause, rendered the way
-// a bare scaffold renders it. The insertion costs the blank line that
-// followed the package clause and leaves two before the sites struct; the
-// result is valid CUE, only the layout is uneven.
+// an audit block gets one right after the package clause, with one blank
+// line on each side, rendered the way a bare scaffold renders it.
 func TestRefreshFacts_MissingAuditBlockIsInserted(t *testing.T) {
 	existing := "package io_surface\n\nsites: {\n" + singleLocRead + "}\n"
-	want := "package io_surface\n" + refreshedAudit(1) + "\n\n\nsites: {\n" + singleLocRead + "}\n"
+	want := "package io_surface\n\n" + refreshedAudit(1) + "\n\nsites: {\n" + singleLocRead + "}\n"
 	got, err := RefreshFacts([]byte(existing), []*extract.Site{refreshSite("a.Read", "file-read", []string{"a.go:1"}, []string{"os.ReadFile"})}, refreshDate, refreshCommit, nil)
 	if err != nil {
 		t.Fatalf("RefreshFacts() error: %v", err)
@@ -477,10 +496,11 @@ type manifestAudit struct {
 }
 
 // TestRefreshFacts_OwnManifestRoundTrip feeds the manifest this repository
-// commits through RefreshFacts with one location moved. The result must
-// differ from the input in exactly the audit stamp, the moved location and,
-// when the sibling files are handed over, the enforcement line and scope
-// block that the schema file declares.
+// commits through RefreshFacts with one location moved, once alone and once
+// with the sibling .cue files of its directory. Both results must be the
+// input with exactly the audit stamp and the moved location changed. The
+// sibling files change nothing: schema.cue only constrains enforcement and
+// scope, so the manifest's own enforcement line and scope block stay.
 func TestRefreshFacts_OwnManifestRoundTrip(t *testing.T) {
 	const dir = "../../docs/architecture/io-surface"
 	existing, err := os.ReadFile(filepath.Join(dir, "facts.cue"))
@@ -496,23 +516,21 @@ func TestRefreshFacts_OwnManifestRoundTrip(t *testing.T) {
 	oldLoc, newLoc := sites[0].Locations[0], "internal/scaffold/refresh.go:1"
 	sites[0].Locations[0] = newLoc
 
-	// The stamp: commit and date change, the location count does not.
+	// The stamp: commit and date are replaced; claims is the number of
+	// distinct locations of the sites handed over, which a manifest the
+	// scaffold wrote already carries.
 	want := string(existing)
 	want = replaceLine(want, "\tcommit: "+quote(stamp.commit), "\tcommit: "+quote(refreshCommit))
 	want = replaceLine(want, "\tdate:   "+quote(stamp.date), "\tdate:   "+quote(refreshDate))
 	want = replaceLine(want, "\tclaims: "+fmt.Sprint(stamp.claims), "\tclaims: "+fmt.Sprint(countLocations(sites)))
 	want = replaceLine(want, "\t\t\t"+quote(oldLoc)+",", "\t\t\t"+quote(newLoc)+",")
 
-	wantYielding := replaceLine(want, committedEnforcement, "")
-	wantYielding = strings.Replace(wantYielding, topBlock(wantYielding, "scope")+"\n", "", 1)
-
 	tests := []struct {
 		name     string
 		siblings [][]byte
-		want     string
 	}{
-		{name: "without siblings only the stamp and the location move", siblings: nil, want: want},
-		{name: "with the schema sibling enforcement and scope yield", siblings: manifestSiblings(t, dir), want: wantYielding},
+		{name: "without siblings", siblings: nil},
+		{name: "with the sibling files of the manifest directory", siblings: manifestSiblings(t, dir)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -520,8 +538,14 @@ func TestRefreshFacts_OwnManifestRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("RefreshFacts() error: %v", err)
 			}
-			if string(got) != tc.want {
-				t.Errorf("the refreshed manifest differs from the expected lines\n%s%s", textDiff(tc.want, string(got)), unifiedDiff(t, existing, got))
+			if string(got) != want {
+				t.Errorf("the refreshed manifest differs from the input in more than the audit stamp and the moved location\n%s%s", textDiff(want, string(got)), unifiedDiff(t, existing, got))
+			}
+			// Every top-level declaration of the input is still there.
+			for _, decl := range []string{"\nenforcement: ", "\nscope: {\n"} {
+				if strings.Contains(want, decl) && !strings.Contains(string(got), decl) {
+					t.Errorf("the refresh dropped a top-level declaration of the manifest (%q)\n%s", strings.TrimSpace(decl), unifiedDiff(t, existing, got))
+				}
 			}
 			again, err := RefreshFacts(got, sites, refreshDate, refreshCommit, tc.siblings)
 			if err != nil {
@@ -544,29 +568,15 @@ func replaceLine(src, prefix, replacement string) string {
 	return src[:at] + replacement + "\n" + src[at+len(prefix)+1:]
 }
 
-// topBlock returns the top-level block `name: {` of a facts.cue text up to
-// and including its closing brace line, or "".
-func topBlock(src, name string) string {
-	start := strings.Index(src, "\n"+name+": {\n")
-	if start < 0 {
-		return ""
-	}
-	end := strings.Index(src[start+1:], "\n}\n")
-	if end < 0 {
-		return ""
-	}
-	return src[start+1 : start+1+end+3]
-}
-
-// unifiedDiff is the `diff -u` of two facts.cue texts, for the failure
-// message of the round trip.
-func unifiedDiff(t *testing.T, want, got []byte) string {
+// unifiedDiff is the `diff -u` from one facts.cue text to another, for the
+// failure messages of the round trip.
+func unifiedDiff(t *testing.T, from, to []byte) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "facts.cue")
-	if err := os.WriteFile(path, got, 0o644); err != nil {
+	if err := os.WriteFile(path, to, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	out, _ := exec.Command("diff", "-u", "--label", "want", "--label", "got", "-", path).CombinedOutput()
+	out, _ := exec.Command("diff", "-u", "--label", "input", "--label", "output", "-", path).CombinedOutput()
 	return string(out)
 }
 

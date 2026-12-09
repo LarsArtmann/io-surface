@@ -48,18 +48,26 @@ var errSiblingUnreadable = errorfamily.NewRejection(codeSiblingUnreadable, "a ma
 //
 //   - an extracted site with a family gets the location list and the
 //     facts.call list of its entry under sites replaced by fresh ones; every
-//     other field of that entry stays as declared;
+//     other field of that entry stays as declared. A missing location or
+//     facts.call is appended to its struct as a plain line;
 //   - an extracted site with a family and no entry yet is appended to the
 //     sites struct, rendered exactly as a bare scaffold renders it;
 //   - an entry extraction no longer reports is left untouched: it is a
 //     declaration, not a fact;
 //   - the audit block's commit, date, claims and method are regenerated.
 //
-// siblings are the other .cue files of the same CUE package. When any of
-// them declares a top-level scope or enforcement field, that field is
-// removed from the result, because the sibling wins under unification and a
-// second copy can only conflict. Otherwise the existing one, default or
-// hand-written, stays byte-for-byte.
+// siblings are the other .cue files of the same CUE package. A sibling wins
+// a top-level scope or enforcement field only when it binds that field to a
+// value: a non-optional field whose value is a basic literal, a struct
+// literal or a list literal. Such a field is removed from the result,
+// because the sibling is the one unification keeps and a second copy can
+// only conflict. A constraint never wins, so an optional field
+// (enforcement?: "gate" | "audit"), a definition reference (scope: #Scope),
+// any other reference, a disjunction, an interpolation or a call leaves the
+// field in facts.cue alone: schema.cue carries both of the rules named above
+// in every standard manifest, and a rule about a value is not the value.
+// Without a binding sibling the existing field, default or hand-written,
+// stays byte-for-byte.
 func RefreshFacts(existing []byte, sites []*extract.Site, date, commit string, siblings [][]byte) ([]byte, error) {
 	r := &refresher{src: existing}
 	file, err := parseCUE("facts.cue", existing)
@@ -99,17 +107,26 @@ func RefreshFacts(existing []byte, sites []*extract.Site, date, commit string, s
 	return out, nil
 }
 
-// refresher collects the byte splices of one facts.cue refresh. Offsets
-// refer to src, the original text; the splices are applied back to front.
+// refresher collects the edits of one facts.cue refresh. Every offset refers
+// to src, the original text, so the edits can be applied back to front
+// without one edit moving the target of another.
 type refresher struct {
 	src     []byte
 	splices []splice
+	appends []*appendOp
 }
 
 // splice replaces src[start:end] with text. A zero-length range inserts.
 type splice struct {
 	start, end int
 	text       string
+}
+
+// appendOp is the text queued as the last element of one struct, in the
+// order it was queued. It becomes a splice when the edits are applied.
+type appendOp struct {
+	rbrace token.Pos
+	text   strings.Builder
 }
 
 // replace swaps the bytes of node for text.
@@ -122,33 +139,70 @@ func (r *refresher) insert(at int, text string) {
 	r.splices = append(r.splices, splice{start: at, end: at, text: text})
 }
 
-// insertInto adds text as the last element of the struct closing at rbrace.
-// The text must end with a newline. When the closing brace sits on the line
-// of the last element, a comma and a newline separate the two, because CUE
-// needs one between two elements on one line; the whitespace that sat in
-// front of the brace is kept after the text.
+// insertInto queues text as the last element of the struct closing at
+// rbrace. The text must end with a newline. Text queued for one struct
+// keeps the order of the calls, so a location and a facts block land in that
+// order. Where the text goes is decided when the edits are applied:
+//
+//   - a closing brace on its own line: right in front of that line, as a
+//     plain line in the struct's own indentation, because a newline already
+//     separates CUE fields;
+//   - a closing brace on the line of the last element: behind a comma and a
+//     newline, because CUE needs one between two elements on one line.
 func (r *refresher) insertInto(rbrace token.Pos, text string) {
-	at := offset(rbrace)
-	last := at
-	for last > 0 && isSpaceOrNewline(r.src[last-1]) {
-		last--
-	}
-	sep := ""
-	if last > 0 && !isNewline(r.src[last-1]) && !strings.ContainsRune("{[,", rune(r.src[last-1])) {
-		sep = ",\n"
-	}
-	r.insert(last, sep+text+string(r.src[last:at]))
-}
-
-// removeField drops the field from the start of its line to the end of that
-// line, so the result keeps no blank fragment of it.
-func (r *refresher) removeField(f *ast.Field) {
-	start := r.lineStart(offset(f.Pos()))
-	end := r.lineEnd(offset(f.End()))
-	if start < 0 || end < 0 {
-		r.replace(f, "") // not on its own line: take out just the field
+	if op := r.appendOp(rbrace); op != nil {
+		op.text.WriteString(text)
 
 		return
+	}
+	r.appends = append(r.appends, &appendOp{rbrace: rbrace})
+	r.appends[len(r.appends)-1].text.WriteString(text)
+}
+
+// appendOp returns the text already queued for the struct closing at
+// rbrace, or nil.
+func (r *refresher) appendOp(rbrace token.Pos) *appendOp {
+	for _, op := range r.appends {
+		if op.rbrace == rbrace {
+			return op
+		}
+	}
+
+	return nil
+}
+
+// splice is the edit that writes the queued text in front of the closing
+// brace. The brace keeps its indentation and whatever comment precedes it.
+func (a *appendOp) splice(src []byte) splice {
+	// line is where the indentation in front of the closing brace starts.
+	line := offset(a.rbrace)
+	for line > 0 && (src[line-1] == ' ' || src[line-1] == '\t') {
+		line--
+	}
+	sep := ""
+	if before := byte('\n'); line > 0 {
+		if before = src[line-1]; !isNewline(before) && !strings.ContainsRune("{[,", rune(before)) {
+			sep = ",\n"
+		}
+	}
+
+	return splice{start: line, end: line, text: sep + a.text.String()}
+}
+
+// removeField drops the field with its whole line, a trailing comma
+// included. A field that shares its line with other text loses only its own
+// bytes, because taking the line would take that text too.
+func (r *refresher) removeField(f *ast.Field) {
+	start := r.lineStart(offset(f.Label.Pos()))
+	end := r.lineEnd(offset(f.End()))
+	if start < 0 || end < 0 {
+		start, end = offset(f.Pos()), offset(f.End())
+		for end < len(r.src) && (r.src[end] == ' ' || r.src[end] == '\t') {
+			end++
+		}
+		if end < len(r.src) && r.src[end] == ',' {
+			end++ // the comma that separated the field from what follows
+		}
 	}
 	r.splices = append(r.splices, splice{start: start, end: end})
 }
@@ -166,7 +220,7 @@ func (r *refresher) refreshSites(sitesStruct *ast.StructLit, sites []*extract.Si
 		}
 		body, ok := field.Value.(*ast.StructLit)
 		if !ok {
-			continue // an alias, a reference or a non-struct value: a declaration
+			continue // a reference or a non-struct value: a declaration
 		}
 		if name, _, err := ast.LabelName(field.Label); err == nil {
 			entries[name] = body
@@ -196,21 +250,25 @@ func (r *refresher) refreshSites(sitesStruct *ast.StructLit, sites []*extract.Si
 // refreshEntry records the splices for one existing site entry: the location
 // value becomes the freshly rendered list and facts.call the fresh calls.
 // Everything else the entry declares is not touched. A missing location or
-// facts field is appended to its struct, in the indentation that struct
+// facts.call is appended to its struct, in the indentation that struct
 // already uses.
 func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	indent := r.indentOf(entry, "\t\t")
 
-	location := indent + "location: " + quotedLines(indent+"\t", s.Locations) + "\n"
+	location := quotedLines(indent+"\t", s.Locations)
 	if field := fieldOf(entry, "location"); field != nil && field.Value != nil {
-		r.replace(field.Value, quotedLines(indent+"\t", s.Locations))
+		r.replace(field.Value, location)
 	} else {
-		r.insertInto(entry.Rbrace, location)
+		r.insertInto(entry.Rbrace, indent+"location: "+location+"\n")
 	}
 
 	field := fieldOf(entry, "facts")
 	if field == nil {
-		r.insertInto(entry.Rbrace, factsBlock(indent, s))
+		// An empty facts block says nothing; it is written only when the
+		// extraction has a fact to put in it.
+		if len(s.Calls) > 0 || s.Testinfra {
+			r.insertInto(entry.Rbrace, factsBlock(indent, s))
+		}
 
 		return
 	}
@@ -257,19 +315,24 @@ func (r *refresher) refreshAudit(audit *ast.StructLit, sites []*extract.Site, da
 	}
 }
 
-// removeTopField drops the top-level field name from the file. A missing
-// field is fine: nothing is declared twice then.
+// removeTopField drops the top-level field name from the file, its lines
+// only: the blank lines that separated it from its neighbours stay, so the
+// layout of everything else does not move. A missing field is fine, nothing
+// is declared twice then.
 func (r *refresher) removeTopField(file *ast.File, name string) {
 	if field := topField(file, name); field != nil {
 		r.removeField(field)
 	}
 }
 
-// apply returns src with every recorded splice applied, last offset first
-// so the earlier offsets stay valid. Overlapping splices are a bug in this
-// file and are reported rather than written.
+// apply returns src with every recorded edit applied, last offset first, so
+// the earlier offsets stay valid. Overlapping edits are a bug in this file
+// and are reported rather than written.
 func (r *refresher) apply() ([]byte, error) {
 	splices := slices.Clone(r.splices)
+	for _, op := range r.appends {
+		splices = append(splices, op.splice(r.src))
+	}
 	slices.SortStableFunc(splices, func(a, b splice) int { return a.start - b.start })
 	for i := 1; i < len(splices); i++ {
 		if splices[i].start < splices[i-1].end {
@@ -286,26 +349,30 @@ func (r *refresher) apply() ([]byte, error) {
 }
 
 // lineStart is the offset of the first byte of the line holding at, or -1
-// when the line has non-whitespace in front of at.
+// when the line has anything but layout whitespace in front of at.
 func (r *refresher) lineStart(at int) int {
-	for start := at; start > 0 && r.src[start-1] != '\n'; start-- {
-		if c := r.src[start-1]; c != ' ' && c != '\t' && c != '\r' {
+	for start := at; start > 0; start-- {
+		switch c := r.src[start-1]; {
+		case c == '\n':
+			return start
+		case c == ' ' || c == '\t' || c == '\r':
+		default:
 			return -1
 		}
 	}
 
-	return at
+	return 0
 }
 
 // lineEnd is the offset just past the end of the line holding at, a
-// trailing comma included. It is -1 when the line has more than whitespace
-// or a comma after at.
+// trailing comma included. It is -1 when the line has anything but layout
+// whitespace after at, a comment for instance, so that taking the line
+// would take that too.
 func (r *refresher) lineEnd(at int) int {
 	for end := at; end < len(r.src); end++ {
-		switch r.src[end] {
-		case ',', ' ', '\t':
-		case '\r':
-		case '\n':
+		switch c := r.src[end]; {
+		case c == ',' || c == ' ' || c == '\t' || c == '\r':
+		case c == '\n':
 			return end + 1
 		default:
 			return -1
@@ -315,20 +382,18 @@ func (r *refresher) lineEnd(at int) int {
 	return len(r.src)
 }
 
-// indentOf returns the whitespace in front of the first element of the
-// struct, as tabs, and fallback when that is not a plain tab indent.
+// indentOf returns the layout whitespace in front of the first element of
+// the struct when that is a run of tabs, and fallback otherwise: the text
+// added under the struct is indented like what is already there.
 func (r *refresher) indentOf(s *ast.StructLit, fallback string) string {
 	if len(s.Elts) == 0 {
 		return fallback
 	}
-	at := r.lineStart(offset(s.Elts[0].Pos()))
-	if at < 0 {
+	from := r.lineStart(offset(s.Elts[0].Pos()))
+	if from < 0 {
 		return fallback
 	}
-	line := r.src[at:]
-	if i := slices.Index(line, '\n'); i >= 0 {
-		line = line[:i]
-	}
+	line := r.src[from:offset(s.Elts[0].Pos())]
 	for _, c := range line {
 		if c != '\t' {
 			return fallback
@@ -375,21 +440,47 @@ func afterPackage(file *ast.File) token.Pos {
 	return last
 }
 
-// siblingDeclares reports whether any sibling file has a top-level field
-// named name. A sibling that does not parse is an error: assuming it has no
-// such field could leave two conflicting copies under unification.
+// siblingDeclares reports whether a sibling file binds the top-level field
+// name to a value. Only a value takes the field away from facts.cue, since
+// the sibling is then the one unification keeps and a second copy can only
+// conflict. A constraint does not count: schema.cue, a sibling in every
+// standard manifest, rules over both fields (enforcement?: "gate" | "audit"
+// and scope: #Scope) and must never strip the manifest's own policy and
+// scope. See bindsValue for what a value is.
+//
+// A sibling that does not parse is an error: guessing that it binds nothing
+// could leave two conflicting values under unification.
 func siblingDeclares(siblings [][]byte, name string) (bool, error) {
 	for _, src := range siblings {
 		file, err := parseCUE("sibling.cue", src)
 		if err != nil {
 			return false, fmt.Errorf("%w: %w", errSiblingUnreadable, err)
 		}
-		if topField(file, name) != nil {
-			return true, nil
+		for _, decl := range file.Decls {
+			if field, ok := decl.(*ast.Field); ok && hasLabel(field, name) && bindsValue(field) {
+				return true, nil
+			}
 		}
 	}
 
 	return false, nil
+}
+
+// bindsValue reports whether a field binds its name to a concrete value: a
+// non-optional field (the required marker "!" keeps it one) whose value is a
+// basic literal, a struct literal or a list literal. An optional field, a
+// definition or other reference, a disjunction, an interpolation or a call
+// is a rule about the value, not the value.
+func bindsValue(field *ast.Field) bool {
+	if field.Value == nil || field.Constraint == token.OPTION {
+		return false
+	}
+	switch field.Value.(type) {
+	case *ast.BasicLit, *ast.StructLit, *ast.ListLit:
+		return true
+	}
+
+	return false
 }
 
 // topField returns the top-level field with the given name, or nil.
@@ -462,8 +553,3 @@ func offset(pos token.Pos) int {
 
 // isNewline reports whether c ends a line.
 func isNewline(c byte) bool { return c == '\n' || c == '\r' }
-
-// isSpaceOrNewline reports whether c is layout whitespace only.
-func isSpaceOrNewline(c byte) bool {
-	return c == ' ' || c == '\t' || isNewline(c)
-}
