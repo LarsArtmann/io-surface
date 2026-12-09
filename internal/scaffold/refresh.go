@@ -133,11 +133,6 @@ func (r *refresher) replace(n ast.Node, text string) {
 	r.splices = append(r.splices, splice{start: offset(n.Pos()), end: offset(n.End()), text: text})
 }
 
-// insert adds text at byte position at.
-func (r *refresher) insert(at int, text string) {
-	r.splices = append(r.splices, splice{start: at, end: at, text: text})
-}
-
 // insertInto queues text as the last element of the struct closing at
 // rbrace. The text must end with a newline. Text queued for one struct
 // keeps the order of the calls, so a location and a facts block land in that
