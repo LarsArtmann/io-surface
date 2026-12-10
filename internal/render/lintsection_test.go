@@ -87,7 +87,8 @@ func TestEsc(t *testing.T) {
 		{"code-span pipe is escaped like any other (no code-span awareness)", "`a|b`", "`a\\|b`"},
 		{"newline and tab pass through untouched (esc only rewrites pipes)", "line one\nline two\tend", "line one\nline two\tend"},
 		{"empty message stays empty", "", ""},
-		{"backslash before a pipe is doubled today (pins the known double-escape)", "a\\|b", "a\\\\|b"},
+		{"backslash before a pipe stays escaped exactly once (was doubled)", "a\\|b", "a\\|b"},
+		{"an escaped backslash followed by a raw pipe keeps the pair and escapes the pipe", "\\\\|", "\\\\\\|"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
