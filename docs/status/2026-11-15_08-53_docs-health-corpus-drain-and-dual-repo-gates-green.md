@@ -250,30 +250,30 @@ session (io-surface; not re-derived, just inventoried):**
 18. ~~#156 — `scripts/self-gate.sh` one-command pre-push ritual.~~ done — commit `579cc6a` ("add scripts/self-gate.sh — the whole CI test job as one local command", probe-verified both paths; report 2026-11-15_12-56 §a3); scripts/self-gate.sh exists today, grown to 12 stages; TODO #156 closed (15-01 ledger)
 19. ~~#149 — cmd-level e2e for `--strict-weak`.~~ done — commit `0b70495` ("lock the --strict-weak CLI contract with real-execution e2e tests"); cmd/io-surface/gate_flag_test.go exists today (report 2026-11-15_12-56 §a7); TODO #149 closed
 20. ~~#152 — see 11 above.~~ NOT-DO/DUPLICATE — pure pointer to item 11 (same row #152); the slim shipped 2026-11-15 at commit `a8889d8` — see item 11's verdict
-21. The auto-commit daemon `.git/index.lock` hardening row (pbx-lens origin,
+21. ~~The auto-commit daemon `.git/index.lock` hardening row (pbx-lens origin,~~ done — the hardening shipped where the daemon lives: projects-management-automation "Daemon takes over a stale `.git/ln`" 2026-11-27 (their CHANGELOG + AGENTS.md "Stale `ln` recovery" with commit.ln_stale_after default 10m, verified today) after crush-config re-homed the row (their 2026-11-28_04-48 report item 11: NOT-DO — owned by pma; the row left their TODO_LIST at `ddfe7c3`)
     re-confirmed present this session).
-22. 14-39 §f19 — per-report tailored Live-remainder banners for archived
+22. ~~14-39 §f19 — per-report tailored Live-remainder banners for archived~~ done — the banner pass landed 2026-11-15: commit `2bcf516` ("archived-report banner pass — one honest banner, three drain verdicts"; report 2026-11-15_12-56 §a12: 3 of 4 banner-less candidates fully drained → no banner, 21-30 got the banner); 14-39 §f19 struck done on the same evidence (6 distinct banner texts across the archived corpus)
     reports (docs-health ANNOTATE rigor).
-23. 14-39 §f21/§f22 — verify schema.cue deployed-copy drift guard and SARIF
+23. ~~14-39 §f21/§f22 — verify schema.cue deployed-copy drift guard and SARIF~~ done — both shipped states verified: the SARIF run propertyBag carries go-finding/meta/enforcement (internal/emit/emit.go:75-77 SetRunProperty, live today; commit `4df8711` migrated it to the run propertyBag in v0.7.0; CHANGELOG "SARIF enforcement-posture property (TODO #93)"), and the schema.cue deployed-copy drift premise dissolved — the manifest contract-version refusal shipped (TODO #116, CHANGELOG v1.3 train; internal/manifest/manifest.go:200 ErrUnsupportedVersion covers stale or missing schema.cue copies)
     enforcement property shipped states.
-24. 14-39 §f23-26, §f28-31 — provider DAG e2e, `version --json` CI stamping,
+24. 14-39 §f23-26, §f28-31 — provider DAG e2e, `version --json` CI stamping, **→ routed to TODO_LIST High impact #201 row (closed halves on record: provider DAG e2e = TODO row 170 DONE 2026-11-22; dprint debt verified zero 2026-12-07; errcheck #123 resolved — docs/errcheck-policy.md exists, row purged 2026-11-21; #64 split shipped 2026-11-08 at `841b40b`+`7ccaa1c`; the linter dated row = TODO 166; the open tail — 14-39 §f24 version --json CI stamping, §f25 CI concurrency group, §f26 capslock job cache, all still absent from ci.yml today — rides the row-201 harvest of the still-live 14-39 report)**
     CI concurrency group, capslock job cache, dprint debt re-count,
     errcheck-policy TODO #123 strike check, #64 parking re-check,
     `.go-structure-linter.yaml` 2027-02-11 dated re-evaluation row.
-25. 14-39 §f33/§f35 — README `absorb --check` drift-format docs; CI/doctor
+25. 14-39 §f33/§f35 — README `absorb --check` drift-format docs; CI/doctor **→ routed to TODO_LIST High impact #201 row (the docs-pointer half shipped: commit `4094432` "docs-pointer existence check wired into self-gate and CI", scripts/check-docs-pointers.sh live today, report 2026-11-15_12-56 §a9; the README absorb --check drift-output-format half is still bare at 14-39 §f33 and rides the row-201 harvest)**
     check that AGENTS.md docs pointers exist.
-26. 14-39 §f37-45 — dnsblockd v1.2 migration (blocked), fleet gate re-verify,
+26. 14-39 §f37-45 — dnsblockd v1.2 migration (blocked), fleet gate re-verify, **→ routed to TODO_LIST High impact #201 row (closed: dnsblockd v1.2 = TODO row 27, BLOCKED upstream; fleet rescan done 2026-11-15 — docs/evidence/fleetscan-2026-11-15.json, re-baselines on row 202; go.sum superseded by the vendorHash real-vs-noise discriminator; result/ policy shipped at AGENTS.md:203-205; the open tail still bare in live 14-39 §f38/40/41/42/45 — fleet gate re-verify, vulnix nixpkgs bumps, govulncheck GO-2026-6859, io-history-ratchet profile, formatter-fingerprint hook — rides the row-201 harvest)**
     fleet rescan after N+1 fixes, vulnix nixpkgs bumps, govulncheck
     GO-2026-6859 toolchain bump, io-history-ratchet profile pass, go.sum
     no-op confirmation, `result/` policy, formatter-fingerprint hook.
 
 **crush-config side (observed this session):**
 
-27. SystemNix lock bump + deploy [BLOCKED] rows + the post-deploy
+27. SystemNix lock bump + deploy [BLOCKED] rows + the post-deploy **→ routed to crush-config TODO_LIST "Deployment & reconciliation" SystemNix rows (lock re-float, session-reminders deploy, post-deploy verification, unpushed commits — all still open/[BLOCKED] in their current TODO_LIST)**
     verification row (still the delivery gap behind two
     PARTIALLY_FUNCTIONAL FEATURES rows).
-28. hooks.html grouped TODO rows (six, harvested 2026-11-14) — untouched.
-29. `commands/scaffold` fix-or-retire + `hooks/commit-diff-context.sh`
+28. hooks.html grouped TODO rows (six, harvested 2026-11-14) — untouched. **→ routed to crush-config TODO_LIST "hooks.html surface (harvested 2026-11-14)" and "hooks.html leftovers (2026-11-27)" sections (rows re-verified 2026-12-01; the render-verification half is DONE there, the depth rows stay open)**
+29. ~~`commands/scaffold` fix-or-retire + `hooks/commit-diff-context.sh`~~ done — both retired in crush-config: `commands/scaffold` deleted 2026-11-27 ("1224 lines that could not run", their 2026-11-27_11-00 report; path absent today) and `hooks/commit-diff-context.sh` retired 2026-11-25 (unwired since 2026-09-05; their 2026-11-27_05-26 report row 39; path absent today)
     wire-or-retire (2026-10-10 sweep rows, still open).
 30. SECURITY.md regeneration drift decision (upstream config vs re-apply
     habit).
