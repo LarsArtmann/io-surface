@@ -41,7 +41,7 @@ and finished with the full gate battery green.
 | -- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | ~~1~~  | ~~3-repo fleetscan run + aggregate written to docs/evidence (per convention, never /tmp)~~ done — aggregate added `cdeca44`, fixed 3-repo re-run `e948ed1` | ~~`docs/evidence/fleetscan-2026-11-11.json`; 3/3 scanned, exit 0~~ |
 | ~~2~~  | ~~Root-caused the SDK zero-scan artifact (default dirs `cmd`+`internal` hardcoded; SDK has neither)~~ done — analysis recorded in this report (§Session summary); the scanning fix is `a3ba99a` | ~~`internal/extract/tables.go`, supplemental `lint --dirs .` → 62 sites / 57 resolved / 37 findings~~ |
-| ~~3~~  | ~~Pareto review plan (tiers 1%/4%/20%, task table, risk register, inlined D2 graph)~~ done at `126ee53` | ~~`docs/planning/2026-11-11_11-45_io-surface-full-code-review-plan.html`~~ |
+| ~~3~~  | ~~Pareto review plan (tiers 1%/4%/20%, task table, risk register, inlined D2 graph)~~ done at `dd37091` | ~~`docs/planning/2026-11-11_11-45_io-surface-full-code-review-plan.html`~~ |
 | ~~4~~  | ~~**Severity-sort correctness fix**: findings sorted lexically (`error < info < warning`) — warnings buried under infos; now strongest-first via `Severity.rank()` + `sortFindings` + pin test~~ done at `fd45171` | ~~`internal/check/check.go`, `TestSortFindings_StrongestFirst` green~~ |
 | ~~5~~  | ~~**Split brain #1 closed**: default scan dirs existed as literals in extract AND check → single source `extract.DefaultDirs()`~~ done at `59e54c5` | ~~`internal/extract/tables.go`, `internal/check/check.go` (`effectiveDirs` reads it)~~ |
 | ~~6~~  | ~~**Split brain #2 closed**: BuildFlow provider hardcoded `"docs","architecture","io-surface"` instead of `manifest.Dir` (the once-only invariant)~~ done at `a3ba99a` | ~~`provider/provider.go:55`; provider tests green~~ |
@@ -111,7 +111,8 @@ Nothing shipped broken — but three things went wrong and deserve recording:
    self-describe their scan scope (done) AND flag suspicious zeros (not done —
    a `suspectZero: true` when 0 sites AND default dirs were missing would have
    been impossible to miss).
-2. ~~**One local command for the whole gate battery.** I hand-ran the~~ done at `d47c395` (script) + `579cc6a` (docs/row) — `scripts/self-gate.sh` three times this session. TODO #156 (`scripts/self-gate.sh`)
+2. ~~**One local command for the whole gate battery.** I hand-ran the~~ done at `d47c395` (script) + `579cc6a` (docs/row) — `scripts/self-gate.sh`
+   8-command battery three times this session. TODO #156 (`scripts/self-gate.sh`)
    exists for exactly this — it would have made every verification step a
    single auditable command.
 3. **Behavior-change discipline in review sessions.** Fix-on-sight is right
