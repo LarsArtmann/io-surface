@@ -2,11 +2,11 @@
 # self-gate: run CI's `test` job locally as ONE command, before pushing.
 #
 # Mirrors .github/workflows/ci.yml step for step: build → vet → test (-race)
-# → gofmt → self-check → facts freshness → self-render → inventory-doc
-# freshness → dprint parity → SARIF emits → docs-gates battery. The
-# docs-gates pin is read FROM ci.yml at runtime, so this script can never
-# drift from what CI actually enforces — bump the pin in ci.yml and the
-# local gate follows.
+# → gofmt → self-check → schema copies match → facts freshness → self-render
+# → inventory-doc freshness → dprint parity → SARIF emits → docs-gates
+# battery. The docs-gates pin is read FROM ci.yml at runtime, so this script
+# can never drift from what CI actually enforces — bump the pin in ci.yml
+# and the local gate follows.
 #
 # Usage: scripts/self-gate.sh
 # Exit codes: 0 every stage green; 1 at the first failing stage with WHAT
@@ -62,6 +62,18 @@ go run ./cmd/io-surface check --root . ||
 		"an I/O call was added under cmd/ or internal/ without declaring it — the gate's own contract." \
 		"declare the site in claims.cue/facts.cue or add a baseline entry with a note; then re-run this script"
 
+step "schema copies match (source of truth vs deployed copy)"
+# internal/scaffold/schema.cue is the source of truth (embedded into the
+# binary); docs/architecture/io-surface/schema.cue is the deployed copy in
+# this repo's own manifest, hand-maintained. A drifted deployed copy would
+# gate this repo against a contract the binary does not ship — nothing
+# notices that today, so cmp enforces byte-identity. Plain cmp (not -s) so
+# the diagnostic names which file ends first when sizes differ.
+cmp internal/scaffold/schema.cue docs/architecture/io-surface/schema.cue ||
+	fail "the two schema.cue copies differ (internal/scaffold vs docs/architecture/io-surface)" \
+		"the repo would gate itself against a contract the binary does not ship — the deployed copy drifted from the embedded source of truth." \
+		"confirm internal/scaffold/schema.cue is the intended contract, then copy it over the deployed copy with cp internal/scaffold/schema.cue docs/architecture/io-surface/schema.cue and commit"
+
 step "facts freshness (init --force + filtered diff)"
 go run ./cmd/io-surface init --root . --force
 if ! git diff --quiet \
@@ -69,6 +81,12 @@ if ! git diff --quiet \
 	-I'^[[:space:]]*date:' \
 	-- docs/architecture/io-surface/facts.cue; then
 	git diff -I'^[[:space:]]*commit:' -I'^[[:space:]]*date:' -- docs/architecture/io-surface/facts.cue >&2
+	# Two causes produce exactly this diff: real staleness, or the refresh
+	# THIS run just made (init --force above) still sitting uncommitted — the
+	# auto-commit daemon commits it within minutes and the diff clears on the
+	# next run. One stdout line keeps a developer who just refreshed from
+	# chasing a ghost.
+	printf '%s\n' "NOTE: if the diff above IS the refresh this run just made (locations, calls, audit block), it clears once the auto-commit daemon commits it — only a diff you did not produce is real staleness."
 	fail "facts.cue is stale (diff above)" \
 		"the committed manifest no longer matches the tree — code shipped without a facts refresh." \
 		"review the diff above, then commit the refreshed facts.cue (init --force touches ONLY that file)"
