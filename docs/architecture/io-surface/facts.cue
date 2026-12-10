@@ -5,9 +5,9 @@
 package io_surface
 
 audit: {
-	commit: "84a4869-dirty"
-	date:   "2026-12-07"
-	claims: 24
+	commit: "5edb98f-dirty"
+	date:   "2026-12-10"
+	claims: 27
 	method: "io-surface extract (AST, stdlib-only)"
 }
 
@@ -165,10 +165,10 @@ sites: {
 	}
 	"internal/scaffold.Write": {
 		location: [
-			"internal/scaffold/scaffold.go:61",
-			"internal/scaffold/scaffold.go:64",
-			"internal/scaffold/scaffold.go:77",
-			"internal/scaffold/scaffold.go:81",
+			"internal/scaffold/scaffold.go:117",
+			"internal/scaffold/scaffold.go:121",
+			"internal/scaffold/scaffold.go:91",
+			"internal/scaffold/scaffold.go:94",
 		]
 		family: "file-write"
 		facts: {
@@ -177,7 +177,7 @@ sites: {
 	}
 	"internal/scaffold.git": {
 		location: [
-			"internal/scaffold/scaffold.go:247",
+			"internal/scaffold/scaffold.go:328",
 		]
 		family: "ipc-subprocess"
 		facts: {
@@ -186,11 +186,22 @@ sites: {
 	}
 	"internal/scaffold.schemaCUE": {
 		location: [
-			"internal/scaffold/scaffold.go:34",
+			"internal/scaffold/scaffold.go:50",
 		]
 		family: "embed"
 		facts: {
 			call: ["go:embed schema.cue"]
+		}
+	}
+	"internal/scaffold.refreshExistingFacts": {
+		location: [
+			"internal/scaffold/scaffold.go:135",
+			"internal/scaffold/scaffold.go:145",
+			"internal/scaffold/scaffold.go:155",
+		]
+		family: "file-read"
+		facts: {
+			call: ["filepath.Glob", "os.ReadFile"]
 		}
 	}
 }
