@@ -230,7 +230,7 @@ uncommitted io-surface edits (3 files at write time).
    this session). _(Effort: XS)_
 10. ~~crush-config: execute the 2026-09-24_18-49 uniform-strike annotate row~~ done — crush-config: the 2026-09-24_18-49 report was brought to uniform strikes and archived 2026-11-27 (their commits `d5dbe79`, `ec03776`, `a75a0d5`; the writer's gates today: check-rows complete, bare-rows clean on the archived file); the minted row was retired from their TODO_LIST at `ddfe7c3`
     (re-scoped this session). _(Effort: M)_
-11. io-surface AGENTS.md slim to ≤220 (existing row #152; the buildflow
+11. ~~io-surface AGENTS.md slim to ≤220 (existing row #152; the buildflow~~ done — row #152 executed 2026-11-15: commit `a8889d8` slimmed AGENTS.md 224→174 lines (report 2026-11-15_12-56 §a4; CHANGELOG purge bullet "AGENTS.md slim to ≤220 lines"); honest note: it regrew since (237 lines today; 19-55 §f22 flagged ~335 on 11-21) — the re-slim rides the row-201 live-report harvest and row 187's docs sync
     preflight re-flags it every run — re-sighted this session).
     _(Effort: 1h)_
 12. Decide whether this session's cross-repo work should get a mirror note
@@ -241,15 +241,15 @@ uncommitted io-surface edits (3 files at write time).
 **Already tracked and verified still open while reading TODO_LIST this
 session (io-surface; not re-derived, just inventoried):**
 
-13. #150 — sweep BuildFlow's io-surface provider pin to v0.5.1.
-14. #151 — W3 promotion re-scan per the 2026-11-07 promotion-policy §9.
-15. #153 — `render --lint` appendix option (one doc, both faces).
-16. #154 — `--json` vs `--format` consolidation decision.
-17. #155 — Forgejo CI migration (owner direction 2026-11-08; runner decided:
+13. ~~#150 — sweep BuildFlow's io-surface provider pin to v0.5.1.~~ done — TODO #150 closed 2026-11-15: BuildFlow's provider pin landed at v0.5.1 via their daemon commit `4e5def7b9` (verified in BuildFlow's git log today; CHANGELOG purge bullet; reports 2026-11-15_15-01 §a1 and _12-56 §f1); the NEXT bump (v0.5.1 → current release) is open TODO row 194
+14. ~~#151 — W3 promotion re-scan per the 2026-11-07 promotion-policy §9.~~ done — TODO #151 closed 2026-11-15: the W3 re-scan ran into docs/evidence/fleetscan-2026-11-15.json (170 repos, file exists today) with verdict NO PROMOTIONS recorded in promotion-policy §9 (docs/planning/2026-11-07_promotion-policy.md:137 "Re-scan RUN (2026-11-15…)" — verified; report 2026-11-15_15-01 §a6); the N≥30 re-sample debt rides rows 172/198
+15. ~~#153 — `render --lint` appendix option (one doc, both faces).~~ done — shipped 2026-11-15: commit `c4c10e1` ("render --lint embeds the detector radar into the inventory doc"); render.LintSection lives in internal/render/lintsection.go today; TODO #153 closed with the full evidence chain (report 2026-11-15_15-01 §a4)
+16. ~~#154 — `--json` vs `--format` consolidation decision.~~ done — decided and shipped 2026-11-15: `--format` is canonical, `--json` stays as documented shorthand (commit `37f21a0`; CHANGELOG.md:77 owner-decision bullet naming TODO #154; report 2026-11-15_12-56 §a8)
+17. ~~#155 — Forgejo CI migration (owner direction 2026-11-08; runner decided:~~ **→ routed to TODO_LIST Medium impact #155 row (open today: Forgejo CI migration, runner evo-x2 linux-only, port plan §4 ready 2026-11-21, execution blocked on the Forgejo token #40)**
     evo-x2, linux-only).
-18. #156 — `scripts/self-gate.sh` one-command pre-push ritual.
-19. #149 — cmd-level e2e for `--strict-weak`.
-20. #152 — see 11 above.
+18. ~~#156 — `scripts/self-gate.sh` one-command pre-push ritual.~~ done — commit `579cc6a` ("add scripts/self-gate.sh — the whole CI test job as one local command", probe-verified both paths; report 2026-11-15_12-56 §a3); scripts/self-gate.sh exists today, grown to 12 stages; TODO #156 closed (15-01 ledger)
+19. ~~#149 — cmd-level e2e for `--strict-weak`.~~ done — commit `0b70495` ("lock the --strict-weak CLI contract with real-execution e2e tests"); cmd/io-surface/gate_flag_test.go exists today (report 2026-11-15_12-56 §a7); TODO #149 closed
+20. ~~#152 — see 11 above.~~ NOT-DO/DUPLICATE — pure pointer to item 11 (same row #152); the slim shipped 2026-11-15 at commit `a8889d8` — see item 11's verdict
 21. The auto-commit daemon `.git/index.lock` hardening row (pbx-lens origin,
     re-confirmed present this session).
 22. 14-39 §f19 — per-report tailored Live-remainder banners for archived
