@@ -1,5 +1,16 @@
 # Fleet evidence provenance
 
+Provenance contract for the `dirs` field
+Since v0.6.0 `scripts/fleetscan.sh` records a per-repo `dirs` field in its
+aggregate JSON: `"default"` (the lint face scanned `cmd/` and `internal/`,
+its default dirs) or `"."` (the script rescans with `--dirs .` when the
+repo has neither `cmd/` nor `internal/`). Site counts of two repos are
+comparable only through that field: a `default` scan of a repo whose code
+lives elsewhere reports zero sites, and that zero means "not scanned",
+not "no I/O". The aggregates predating the field
+(fleetscan-2026-11-07-v031.json, fleetscan-2026-11-07-t16-refined.json)
+carry no `dirs` field, so their zeros are uninterpreted.
+
 fleetscan-2026-11-07-v031.json
 Produced by: `./scripts/fleetscan.sh docs/evidence/fleetscan-2026-11-07-v031.json`
 (from repo root, io-surface @ master 2026-11-07, post-v0.4.0 tree with the
@@ -95,6 +106,26 @@ real paths on disk that day, not a pma discovery bug; the lowercase
 duplicate checkout has since been removed from disk, so the next fleetscan
 sees exactly one entry (pma today: 247 entries, one DiscordSync). The
 double-counted 294 sites inflated this aggregate's totals by one repo.
+
+fleetscan-2026-11-11.json (the false-evidence incident, 2026-11-11)
+Produced by: `./scripts/fleetscan.sh docs/evidence/fleetscan-2026-11-11.json`
+(3-repo run: overview, project-discovery-sdk, project-discovery-daemon;
+the false first revision was committed by the daemon before the zero was
+noticed, and both versions live in git history — the JSON itself is
+gitignored today by `/docs/evidence/fleetscan-*.json`, so the committed
+record is this file). Verdict: its first committed revision was false
+evidence — the script scanned only the default dirs `cmd/`+`internal/`
+and project-discovery-sdk has neither (its packages live at the repo
+root), so SDK was recorded at 0 sites, a silent zero; the truth is
+62 sites / 37 findings via `--dirs .`. The fix is the fleetscan
+silent-zero change in `scripts/fleetscan.sh` — rescan with `--dirs .`
+when neither default dir exists on disk and record the scanned dirs per
+repo — per the CHANGELOG 0.6.0 entry ("fleetscan.sh rescans a repo with
+`--dirs .` when neither `cmd/` nor `internal/` exists …; the aggregate
+records the scanned dirs per repo"). Superseded by
+fleetscan-2026-11-15.json (170 repos, `dirs`-aware). Rule: a zero-site
+repo is not evidence of no I/O until the `dirs` field says what was
+scanned.
 
 fp-sample-write-non-atomic-2026-11-22 (the first §7-compliant N≥30 re-sample)
 Produced by: `./scripts/fp-sample.sh io-surface/write-non-atomic docs/evidence/fleetscan-2026-11-15.json 30` then hand adjudication of all
