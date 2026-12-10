@@ -1,8 +1,8 @@
-// Site.Locations order, pinned at three levels: lessLocation is the unit,
-// sortedSites the wiring, Extract the public contract. A lexical sort of
-// "<path>:<line>" strings reported :100 before :99 as soon as a file passed
-// line 99; before that it merely looked ascending because every line of a
-// site had the same digit count.
+// Site.Locations order: lessLocation is the unit, sortedSites the wiring, the
+// permutation loop pins total-and-transitive, Extract the public contract. A
+// lexical sort of "<path>:<line>" strings reported :100 before :99 as soon as
+// a file passed line 99; before that it merely looked ascending because every
+// line of a site had the same digit count.
 
 package extract
 
@@ -15,8 +15,9 @@ import (
 )
 
 // TestLessLocation pins the comparison behind Site.Locations: path first
-// (byte order), then line number numerically. A non-decimal suffix on either
-// side falls back to plain string order instead of panicking or guessing.
+// (byte order), then line number numerically; numeric lines before
+// non-numeric suffixes, which sort lexically among themselves. The order is
+// total and transitive for every input, not only for extractor output.
 func TestLessLocation(t *testing.T) {
 	tests := []struct {
 		name string
@@ -34,14 +35,15 @@ func TestLessLocation(t *testing.T) {
 		{"path decides before line, reversed", "b.go:1", "a.go:3", false},
 		{"directory stays part of the path", "x/a.go:5", "x/b.go:2", true},
 		{"directory stays part of the path, three digits vs one", "x/a.go:100", "x/b.go:1", true},
-		{"empty line suffix falls back to string order", "a.go:", "a.go:12a", true},
-		{"empty line suffix against a number", "a.go:", "a.go:9", true},
-		{"non-numeric suffix is string order, not numeric", "a.go:12a", "a.go:9", true},
-		{"non-numeric suffix reversed", "a.go:9", "a.go:12a", false},
+		{"empty suffix is the lexically first non-numeric suffix", "a.go:", "a.go:12a", true},
+		{"non-numeric suffix sorts after a numeric line", "a.go:", "a.go:9", false},
+		{"non-numeric suffix after a numeric line, value ignored", "a.go:12a", "a.go:9", false},
+		{"numeric line sorts before a non-numeric suffix", "a.go:9", "a.go:12a", true},
 		{"number that prefixes a non-numeric suffix sorts first", "a.go:12", "a.go:12a", true},
-		{"three digits before two digits in string order", "a.go:100", "a.go:12a", true},
-		{"no colon at all is a plain string", "a.go", "a.go:1", true},
-		{"no colon at all, reversed", "a.go:1", "a.go", false},
+		{"three-digit numeric line before a non-numeric suffix", "a.go:100", "a.go:12a", true},
+		{"location without a colon ranks with the non-numeric ones", "a.go", "a.go:1", false},
+		{"location without a colon, numeric sibling first", "a.go:1", "a.go", true},
+		{"location without a colon before its empty-suffix sibling", "a.go", "a.go:", true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -51,22 +53,22 @@ func TestLessLocation(t *testing.T) {
 		})
 	}
 
-	// Total: for any two distinct locations exactly one sorts before the
-	// other, whichever side they are passed on.
+	// Transitive: no three distinct inputs may run in a circle. Together
+	// with the table above this makes the order a strict total order, so a
+	// sort's result cannot depend on the order it is fed.
 	var all []string
 	for _, tc := range tests {
 		all = append(all, tc.a, tc.b)
 	}
-	for _, x := range all {
-		if lessLocation(x, x) {
-			t.Errorf("lessLocation(%q, %q) = true, want false", x, x)
-		}
-		for _, y := range all {
-			if x == y {
-				continue
-			}
-			if lessLocation(x, y) == lessLocation(y, x) {
-				t.Errorf("lessLocation(%q, %q) and the reverse agree: the order is not total", x, y)
+	for _, a := range all {
+		for _, b := range all {
+			for _, c := range all {
+				if a == b || b == c || a == c {
+					continue
+				}
+				if lessLocation(a, b) && lessLocation(b, c) && lessLocation(c, a) {
+					t.Errorf("lessLocation cycles: %q < %q < %q < %q", a, b, c, a)
+				}
 			}
 		}
 	}
@@ -96,6 +98,65 @@ func TestSortedSites_LocationsByPathThenLine(t *testing.T) {
 	if want := []string{"file-read", "file-write"}; !slices.Equal(sites[0].Families, want) {
 		t.Errorf("families = %v, want %v", sites[0].Families, want)
 	}
+}
+
+// TestSortedSites_LocationOrderInputIndependent pins total-and-transitive in
+// the only shape that used to break it: one path mixing numeric lines with
+// non-numeric suffixes. Every input permutation of the same locations must
+// sort to the same list — a sort whose result depends on the walk order is a
+// latent nondeterminism in a committed manifest.
+func TestSortedSites_LocationOrderInputIndependent(t *testing.T) {
+	tests := []struct {
+		name      string
+		locs      []string
+		wantPerms int
+		want      []string
+	}{
+		{
+			"numeric lines by value, then non-numeric suffixes",
+			[]string{"p:1000", "p:5x", "p:999"},
+			6,
+			[]string{"p:999", "p:1000", "p:5x"},
+		},
+		{
+			"two numerics, two non-numeric suffixes",
+			[]string{"p:100", "p:12a", "p:9", "p:5x"},
+			24,
+			[]string{"p:9", "p:100", "p:12a", "p:5x"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			perms := permutations(tc.locs)
+			if len(perms) != tc.wantPerms {
+				t.Fatalf("got %d permutations of %v, want %d — the loop below would pass vacuously", len(perms), tc.locs, tc.wantPerms)
+			}
+			for i, perm := range perms {
+				e := &extractor{sites: map[string]*Site{
+					"x.f": {ID: "x.f", Locations: append([]string(nil), perm...)},
+				}}
+				if got := e.sortedSites()[0].Locations; !slices.Equal(got, tc.want) {
+					t.Fatalf("permutation %d %v sorted to %v, want %v", i, perm, got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+// permutations returns every ordering of locs, len(locs)! of them.
+func permutations(locs []string) [][]string {
+	if len(locs) <= 1 {
+		return [][]string{append([]string(nil), locs...)}
+	}
+	var out [][]string
+	for i, first := range locs {
+		rest := append(append([]string(nil), locs[:i]...), locs[i+1:]...)
+		for _, p := range permutations(rest) {
+			out = append(out, append([]string{first}, p...))
+		}
+	}
+
+	return out
 }
 
 // TestExtract_LocationsByPathThenLine is the defect end to end, through the

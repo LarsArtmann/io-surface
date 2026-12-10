@@ -467,27 +467,33 @@ func (e *extractor) sortedSites() []*Site {
 // plain string sort orders the lines lexically — ":100" before ":99", ":12"
 // before ":3" — so a site's list only looked ascending while every line had
 // the same digit count; once a file passes line 99, the lexical sort hides
-// the real order of the calls in it. When the text after the last colon is
-// not a decimal integer on either side (a site assembled by hand — the
-// extractor only emits decimal lines), both locations compare as plain
-// strings, so every pair still has a definite order.
+// the real order of the calls in it. On one path: numeric lines first, by
+// value; non-numeric suffixes after them, lexically (a hand-assembled site —
+// the extractor only emits decimal lines; a location without a colon has no
+// line and ranks with them). Path, numericness, line value and then the raw
+// location compare in that order, so the order is total and transitive for
+// every input: one list sorts one way, whatever order it arrived in.
 func lessLocation(a, b string) bool {
-	aPath, aLine := a, ""
+	aPath, aLine, aHasLine := a, "", false
 	if i := strings.LastIndex(a, ":"); i >= 0 {
-		aPath, aLine = a[:i], a[i+1:]
+		aPath, aLine, aHasLine = a[:i], a[i+1:], true
 	}
-	bPath, bLine := b, ""
+	bPath, bLine, bHasLine := b, "", false
 	if i := strings.LastIndex(b, ":"); i >= 0 {
-		bPath, bLine = b[:i], b[i+1:]
+		bPath, bLine, bHasLine = b[:i], b[i+1:], true
 	}
-	aNum, errA := strconv.Atoi(aLine)
-	bNum, errB := strconv.Atoi(bLine)
-	if errA != nil || errB != nil {
-		return a < b
-	}
+	aNum, aErr := strconv.Atoi(aLine)
+	bNum, bErr := strconv.Atoi(bLine)
+	aNumeric, bNumeric := aHasLine && aErr == nil, bHasLine && bErr == nil
 	if aPath != bPath {
 		return aPath < bPath
 	}
+	if aNumeric != bNumeric {
+		return aNumeric
+	}
+	if aNumeric && aNum != bNum {
+		return aNum < bNum
+	}
 
-	return aNum < bNum
+	return a < b
 }
