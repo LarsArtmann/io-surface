@@ -168,18 +168,18 @@ Every claim below names the command or commit that verifies it.
 15. ~~**Push both remotes** when you say so (18 commits waiting).~~ done — pushed 2026-11-21: Forgejo even, 47 commits to GitHub, CI green run 44927029200 (report 2026-11-21 §a.8; CHANGELOG purge bullet "pushed + CI green 2026-11-21")
 16. ~~TODO reconciliation pass 2 after Waves 3-4 land (renumber audit +~~ done — 2026-11-21 docs-health purge dissolved the duplicate row IDs; battery green
     ~~battery).~~
-17. ~~Renovate App activation (owner) → first automated pin PR.~~ → routed to TODO_LIST Low impact #174 row (Renovate GitHub App install stays owner-blocked; renovate.json is committed and regex-verified)
-18. ~~#167: confirm intent on `portfolio-io-insights.html`, then remove~~ → routed to TODO_LIST Low impact #167 row (confirm intent, then remove; the file still sits at repo root)
+17. Renovate App activation (owner) → first automated pin PR. **→ routed to TODO_LIST Low impact #174 row (Renovate GitHub App install stays owner-blocked; renovate.json is committed and regex-verified)**
+18. #167: confirm intent on `portfolio-io-insights.html`, then remove **→ routed to TODO_LIST Low impact #167 row (confirm intent, then remove; the file still sits at repo root)**
     (owner staged the deletion once; a commit re-added it).
-19. ~~#166: `.go-structure-linter.yaml` re-evaluation (dated 2027-02-11;~~ → routed to TODO_LIST Low impact #166 row (dated re-evaluation 2027-02-11 — the row exists so it cannot rot)
+19. #166: `.go-structure-linter.yaml` re-evaluation (dated 2027-02-11; **→ routed to TODO_LIST Low impact #166 row (dated re-evaluation 2027-02-11 — the row exists so it cannot rot)**
     row exists so it cannot rot).
-20. ~~#63 re-check when cmdguard ships the replace-free lint module.~~ → routed to TODO_LIST Low impact #63 row (cmdguard-lint replace-directive blocker, last re-verified at v0.4.0 on 2026-11-22)
+20. #63 re-check when cmdguard ships the replace-free lint module. **→ routed to TODO_LIST Low impact #63 row (cmdguard-lint replace-directive blocker, last re-verified at v0.4.0 on 2026-11-22)**
 21. ~~After P15: re-run self-gate to prove the new appendix survives the~~ done — self-gate green with the --lint freshness step (report 2026-11-15_15-01 §a.2/§a.4) and in real CI 2026-11-21 (run 44925881521, report 2026-11-21 §a.3/§a.8)
     inventory-doc `--check` gate.
-22. ~~After P16: if any rule meets FP≈0, route the promotion decision to~~ → routed to TODO_LIST Medium impact #172 row (P16 verdict: nothing promotes; the N≥30 FP re-sample is owed before any promotion conversation)
+22. After P16: if any rule meets FP≈0, route the promotion decision to **→ routed to TODO_LIST Medium impact #172 row (P16 verdict: nothing promotes; the N≥30 FP re-sample is owed before any promotion conversation)**
     you (never self-promote).
 23. ~~After P19: go-taskqueue push (their repo's gate first).~~ done — TODO #141 DONE (pushed through aa5ab099, their gate PASSED)
-24. ~~After P25: everything in the fleet-unblock chain becomes 5-minute~~ → routed to TODO_LIST Low impact #40 row (the Forgejo token gates #41/#42/#155; packets ready 2026-11-21)
+24. After P25: everything in the fleet-unblock chain becomes 5-minute **→ routed to TODO_LIST Low impact #40 row (the Forgejo token gates #41/#42/#155; packets ready 2026-11-21)**
     decisions the moment you drop the Forgejo token.
 25. Wire `scripts/check-docs-pointers.sh` into the other fleet repos'
     gates (it caught 2 real false positives on day one; the pattern is
@@ -188,15 +188,15 @@ Every claim below names the command or commit that verifies it.
     and 11-11 CI-break classes were not io-surface-specific).
 27. vulnix/govulncheck: re-run when nixpkgs/Go upstream ship fixes
     (GO-2026-6859 class — external, parked).
-28. ~~#40-#42/#155 execution the moment the token lands (P25's packets~~ → routed to TODO_LIST Low impact #40 row (token lands → packet §1-§3 and the #155 §4 port plan execute turnkey)
+28. #40-#42/#155 execution the moment the token lands (P25's packets **→ routed to TODO_LIST Low impact #40 row (token lands → packet §1-§3 and the #155 §4 port plan execute turnkey)**
     make it turnkey).
-29. ~~dnsblockd v1→v1.2 judgment migration (owner-scheduled 2026-11-08;~~ → routed to TODO_LIST Medium impact #27 row (the v1→v1.2 flip sits behind the upstream manifest-first fix; owner A/B/C decision pending)
+29. dnsblockd v1→v1.2 judgment migration (owner-scheduled 2026-11-08; **→ routed to TODO_LIST Medium impact #27 row (the v1→v1.2 flip sits behind the upstream manifest-first fix; owner A/B/C decision pending)**
     sits behind the P20 packet decision).
 30. ~~go-taskqueue onboarding completion after P19 (advisory-first per Q1~~ done — completed by the P19 claims hour: advisory-first posture landed (gate 0 errors / 0 warnings / 5 infos, lint exit 0; report 2026-11-15_15-01 §a.9); residuals routed to go-taskqueue's own TODO_LIST (15-01 §f28-29)
     decision).
 31. ~~Consider a docs-gates binary-freshness check idea as a candidate row~~ done — shipped 2026-11-21 as the self-gate stage "docs-gates entry points match the CI pin" (scripts/self-gate.sh; TODO #169 DONE; stays WARN per owner decision 2026-12-06, TODO_LIST #182)
     (P17.7 buffer item).
-32. ~~SARIF: if go-finding ships run-level propertyBag (#133), migrate the~~ → routed to TODO_LIST Low impact #133 row (migration trigger: go-finding run-level propertyBag; issue draft ready, owner-gated)
+32. SARIF: if go-finding ships run-level propertyBag (#133), migrate the **→ routed to TODO_LIST Low impact #133 row (migration trigger: go-finding run-level propertyBag; issue draft ready, owner-gated)**
     enforcement key there per emit.go's own comment.
 33. ~~Post-plan: annotate THIS plan file with its own errata (P12 inversion,~~ done — errata banner annotated into the plan file 2026-11-21 (docs/planning/2026-11-15_08-57_SUPERB-io-surface-pareto-execution-plan.md; report 2026-11-21 §a.9)
     #139 rescope, P13 blocker) so the next session isn't misled.
@@ -206,14 +206,14 @@ Every claim below names the command or commit that verifies it.
     in CONTRIBUTING + self-gate; README's stage list omits it).
 36. ~~CHANGELOG: cut v0.6.0 when P15/P16 land (the Changed section is~~ done — v0.6.0 cut 2026-11-22 (CHANGELOG [0.6.0]; TODO_LIST #173 DONE: pushed both remotes, CI green 45044551330)
     growing; release protocol: `docs/release-protocol.md`).
-37. ~~After the fleet-unblock: retire the "push BOTH remotes" dance from~~ → routed to TODO_LIST Low impact #41 row (retire the dual-push dance once the push mirror exists; AGENTS "Remotes & publish" already names the condition)
+37. After the fleet-unblock: retire the "push BOTH remotes" dance from **→ routed to TODO_LIST Low impact #41 row (retire the dual-push dance once the push mirror exists; AGENTS "Remotes & publish" already names the condition)**
     AGENTS (mirror replaces it).
-38. ~~Baseline burn-down section in render (ROADMAP Theme 2 candidate;~~ → routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries baseline burn-down)
+38. Baseline burn-down section in render (ROADMAP Theme 2 candidate; **→ routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries baseline burn-down)**
     unchanged, still raw).
-39. ~~`io-surface diff` / `explain` (Theme 2; unchanged).~~ → routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries `explain` / `diff`)
-40. ~~systemd hardening generator (Theme 2's highest-value consumer output;~~ → routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries the systemd hardening generator)
+39. `io-surface diff` / `explain` (Theme 2; unchanged). **→ routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries `explain` / `diff`)**
+40. systemd hardening generator (Theme 2's highest-value consumer output; **→ routed to TODO_LIST Low impact #200 row (Theme 2 spike batch carries the systemd hardening generator)**
     unchanged).
-41. ~~`--precise` tier (Theme 3 boundary; unchanged, deliberately separate).~~ → routed to TODO_LIST Low impact #200 row (Theme 3 spike batch carries the `--precise` decision)
+41. `--precise` tier (Theme 3 boundary; unchanged, deliberately separate). **→ routed to TODO_LIST Low impact #200 row (Theme 3 spike batch carries the `--precise` decision)**
 42. ~~os.Std* family decision (FEATURES family-coverage note names it as~~ done — decided deliberately out of scope: FEATURES family-coverage row + CHANGELOG v0.5.0 ("process stdio is user feedback, not durable state"; scaffolded scope.out); re-framing recorded in report 2026-11-22_14-57 §8
     the one unwatched class; owner call whether console reads matter).
 43. Mutation-recall corpus extension when new detectors land (P15's
@@ -227,9 +227,9 @@ Every claim below names the command or commit that verifies it.
     already scripted in muscle memory).
 47. ~~Keep the docs-gates pin on release tags (v0.3.1 convention now set);~~ done — convention holds: ci.yml pins docs-gates@v0.3.1 (release tag) and renovate.json's regex manager matches tag-shaped pins; bumps stay deliberate (TODO_LIST #195: reconcile-before-bump)
     bump deliberately with a local battery run.
-48. ~~When renovate opens its first PR: verify the regex manager matched~~ → routed to TODO_LIST Low impact #174 row (the first PR can only come after the App install)
+48. When renovate opens its first PR: verify the regex manager matched **→ routed to TODO_LIST Low impact #174 row (the first PR can only come after the App install)**
     (the managerFilePatterns anchor on workflow files).
-49. ~~Archive this report when its items drain (cadence ritual: banner +~~ → routed to TODO_LIST High impact #201 row (this report is on #201's cadence-archive list; the annotation pass drains it, the archive move is that ritual)
+49. Archive this report when its items drain (cadence ritual: banner + **→ routed to TODO_LIST High impact #201 row (this report is on #201's cadence-archive list; the annotation pass drains it, the archive move is that ritual)**
     `git mv docs/status/archived/`).
 50. ~~A grand `scripts/self-gate.sh` green run as the final plan-closure~~ done — plan closed 2026-11-21 with self-gate GREEN and battery 5/5 (report 2026-11-21 header; CI run 44927029200 success)
     artifact (exit 0 = every ci.yml stage + pointers + battery).
