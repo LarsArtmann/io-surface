@@ -4,6 +4,8 @@ info    io-surface/client-no-timeout     cmd/app.clientWithoutTimeout  cmd/app/l
         http.Client{} — no Timeout field; a hung server hangs this client forever
 info    io-surface/client-no-timeout     cmd/app.closedBody  cmd/app/http.go:33
         http.Get(url) — the default client has no timeout; use a client with Timeout set (or a request with context)
+info    io-surface/client-no-timeout     cmd/app.constructorWithoutTimeout  cmd/app/client_flow.go:19
+        oauth2.NewClient(ctx, src) — oauth2.NewClient returns an http.Client with no Timeout (unless the context carries oauth2.HTTPClient); a hung server hangs this client forever — set client.Timeout or a per-request context deadline
 info    io-surface/client-no-timeout     cmd/app.defaultsInFunc  cmd/app/loops.go:81
         http.Post(url, "application/json", nil) — the default client has no timeout; use a client with Timeout set (or a request with context)
 info    io-surface/client-no-timeout     cmd/app.handedOffResp  cmd/app/http.go:62
@@ -80,4 +82,4 @@ info    io-surface/write-non-atomic      cmd/app.statLstatThenWrite  cmd/app/loo
         os.WriteFile(path, data, 0o644) — direct final-path write without a temp+rename in this function — a crash mid-write tears the file; use github.com/larsartmann/go-atomic-write (atomicwrite.Write/WriteVerified: temp+fsync+rename under a fingerprint check), or declare the write harmless with claims durability "ephemeral"
 info    io-surface/write-non-atomic      internal/store.negativeBlank  internal/store/closers.go:77
         os.Create(path) — direct final-path write without a temp+rename in this function — a crash mid-write tears the file; use github.com/larsartmann/go-atomic-write (atomicwrite.Write/WriteVerified: temp+fsync+rename under a fingerprint check), or declare the write harmless with claims durability "ephemeral"
-io-surface lint: 56 sites (54 resolved, 2 token) — 0 errors, 0 warnings, 41 infos (report only; pass --enforce to fail on errors)
+io-surface lint: 56 sites (54 resolved, 2 token) — 0 errors, 0 warnings, 42 infos (report only; pass --enforce to fail on errors)

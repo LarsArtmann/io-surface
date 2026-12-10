@@ -104,6 +104,36 @@
           "ruleId": "io-surface/client-no-timeout",
           "level": "note",
           "message": {
+            "text": "oauth2.NewClient(ctx, src) — oauth2.NewClient returns an http.Client with no Timeout (unless the context carries oauth2.HTTPClient); a hung server hangs this client forever — set client.Timeout or a per-request context deadline"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cmd/app/client_flow.go"
+                },
+                "region": {
+                  "startLine": 19,
+                  "startColumn": 0,
+                  "endLine": 0,
+                  "endColumn": 0
+                }
+              }
+            }
+          ],
+          "rank": 100,
+          "properties": {
+            "go-finding/confidence": 1,
+            "go-finding/fixStrategy": "none",
+            "go-finding/id": "io-surface:io-surface/client-no-timeout:cmd/app/client_flow.go:19",
+            "go-finding/severity": "info",
+            "go-finding/toolName": "io-surface"
+          }
+        },
+        {
+          "ruleId": "io-surface/client-no-timeout",
+          "level": "note",
+          "message": {
             "text": "http.Post(url, \"application/json\", nil) — the default client has no timeout; use a client with Timeout set (or a request with context)"
           },
           "locations": [
