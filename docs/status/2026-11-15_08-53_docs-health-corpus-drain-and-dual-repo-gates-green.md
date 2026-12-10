@@ -226,7 +226,7 @@ uncommitted io-surface edits (3 files at write time).
    _(Effort: XS)_
 8. ~~CONTRIBUTING.md golangci-lint staleness (14-39 §f20; re-sighted when~~ done — CONTRIBUTING.md:32-33 now states "No golangci-lint and no .golangci.yml exist here by design" (verified today; CHANGELOG purge bullet DONE 2026-11-15; 14-39 §f20 struck done on the same evidence)
    reading docs this session). _(Effort: S)_
-9. ~~crush-config: execute the reset.css usage-comment reword row (routed~~ done — crush-config: the reword landed at their commit `98c8f94` (their 2026-11-14_03-10 report item 29 struck done at `98c8f94`; `rg tailwindcss ~/projects/crush-config/tech-stacks/reset.css` → 0 hits today)
+9. ~~crush-config: execute the reset.css usage-comment reword row (routed~~ done — crush-config: the reword landed at their commit `98c8f94` (their 2026-11-14_03-10 report item 29 carries the same verdict citing `98c8f94`; `rg tailwindcss ~/projects/crush-config/tech-stacks/reset.css` → 0 hits today)
    this session). _(Effort: XS)_
 10. ~~crush-config: execute the 2026-09-24_18-49 uniform-strike annotate row~~ done — crush-config: the 2026-09-24_18-49 report was brought to uniform strikes and archived 2026-11-27 (their commits `d5dbe79`, `ec03776`, `a75a0d5`; the writer's gates today: check-rows complete, bare-rows clean on the archived file); the minted row was retired from their TODO_LIST at `ddfe7c3`
     (re-scoped this session). _(Effort: M)_
@@ -273,7 +273,7 @@ session (io-surface; not re-derived, just inventoried):**
     verification row (still the delivery gap behind two
     PARTIALLY_FUNCTIONAL FEATURES rows).
 28. hooks.html grouped TODO rows (six, harvested 2026-11-14) — untouched. **→ routed to crush-config TODO_LIST "hooks.html surface (harvested 2026-11-14)" and "hooks.html leftovers (2026-11-27)" sections (rows re-verified 2026-12-01; the render-verification half is DONE there, the depth rows stay open)**
-29. ~~`commands/scaffold` fix-or-retire + `hooks/commit-diff-context.sh`~~ done — both retired in crush-config: `commands/scaffold` deleted 2026-11-27 ("1224 lines that could not run", their 2026-11-27_11-00 report; path absent today) and `hooks/commit-diff-context.sh` retired 2026-11-25 (unwired since 2026-09-05; their 2026-11-27_05-26 report row 39; path absent today)
+29. ~~`commands/scaffold` fix-or-retire + `hooks/commit-diff-context.sh`~~ done — both retired in crush-config: commands/scaffold deleted 2026-11-27 ("1224 lines that could not run", their 2026-11-27_11-00 report; path absent today) and hooks/commit-diff-context.sh retired 2026-11-25 (unwired since 2026-09-05; their 2026-11-27_05-26 report row 39; path absent today)
     wire-or-retire (2026-10-10 sweep rows, still open).
 30. SECURITY.md regeneration drift decision (upstream config vs re-apply
     habit).
