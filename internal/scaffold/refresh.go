@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"cuelang.org/go/cue/ast"
+	cueliteral "cuelang.org/go/cue/literal"
 	"cuelang.org/go/cue/parser"
 	"cuelang.org/go/cue/token"
 
@@ -47,9 +48,11 @@ var errSiblingUnreadable = errorfamily.NewRejection(codeSiblingUnreadable, "a ma
 // survive a forced refresh. Only facts move:
 //
 //   - an extracted site with a family gets the location list and the
-//     facts.call list of its entry under sites replaced by fresh ones; every
-//     other field of that entry stays as declared. A missing location or
-//     facts.call is appended to its struct as a plain line;
+//     facts.call list of its entry under sites replaced by fresh ones, unless
+//     the committed list already holds the same items: order and layout are
+//     presentation, so such a list stays byte for byte. Every other field of
+//     that entry stays as declared. A missing location or facts.call is
+//     appended to its struct as a plain line;
 //   - an extracted site with a family and no entry yet is appended to the
 //     sites struct, rendered exactly as a bare scaffold renders it;
 //   - an entry extraction no longer reports is left untouched: it is a
@@ -245,12 +248,18 @@ func (r *refresher) refreshSites(sitesStruct *ast.StructLit, sites []*extract.Si
 // Everything else the entry declares is not touched. A missing location or
 // facts.call is appended to its struct, in the indentation that struct
 // already uses.
+//
+// A committed list that already holds the fresh items is left alone, in
+// whatever order and layout it is written: re-rendering an identical fact
+// would put layout noise into the diff of every refresh.
 func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	indent := r.indentOf(entry, "\t\t")
 
 	location := quotedLines(indent+"\t", s.Locations)
 	if field := fieldOf(entry, "location"); field != nil && field.Value != nil {
-		r.replace(field.Value, location)
+		if !sameItems(field.Value, s.Locations) {
+			r.replace(field.Value, location)
+		}
 	} else {
 		r.insertInto(entry.Rbrace, indent+"location: "+location+"\n")
 	}
@@ -272,15 +281,49 @@ func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	call := fieldOf(facts, "call")
 	switch {
 	case len(s.Calls) == 0:
-		if call != nil {
+		if call != nil && !sameItems(call.Value, nil) {
 			r.removeField(call) // the extractor no longer sees any call here
 		}
 	case call != nil && call.Value != nil:
-		r.replace(call.Value, quotedList(s.Calls))
+		if !sameItems(call.Value, s.Calls) {
+			r.replace(call.Value, quotedList(s.Calls))
+		}
 	default:
 		body := r.indentOf(facts, indent+"\t")
 		r.insertInto(facts.Rbrace, body+"call: "+quotedList(s.Calls)+"\n")
 	}
+}
+
+// sameItems reports whether a committed list literal holds exactly the
+// items of fresh, each one as often. Order and layout do not count: they
+// are presentation, not fact. Anything else is never the same, be it a
+// reference, a non-string element or a list of another length, so the
+// fresh list replaces it in the standard form.
+func sameItems(committed ast.Expr, fresh []string) bool {
+	list, ok := committed.(*ast.ListLit)
+	if !ok || len(list.Elts) != len(fresh) {
+		return false
+	}
+	counts := make(map[string]int, len(list.Elts))
+	for _, elt := range list.Elts {
+		lit, ok := elt.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return false
+		}
+		item, err := cueliteral.Unquote(lit.Value)
+		if err != nil {
+			return false
+		}
+		counts[item]++
+	}
+	for _, item := range fresh {
+		if counts[item] == 0 {
+			return false
+		}
+		counts[item]--
+	}
+
+	return true
 }
 
 // refreshAudit regenerates the provenance values of the audit block the way
