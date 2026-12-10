@@ -49,8 +49,10 @@ var errSiblingUnreadable = errorfamily.NewRejection(codeSiblingUnreadable, "a ma
 //
 //   - an extracted site with a family gets the location list and the
 //     facts.call list of its entry under sites replaced by fresh ones, unless
-//     the committed list already holds the same items: order and layout are
-//     presentation, so such a list stays byte for byte. Every other field of
+//     the committed list already holds the fresh items in the fresh order:
+//     layout is presentation, so such a list stays byte for byte. The
+//     extractor's order is the canonical one, so a list in another order is
+//     rendered once in the standard form and order. Every other field of
 //     that entry stays as declared. A missing location or facts.call is
 //     appended to its struct as a plain line;
 //   - an extracted site with a family and no entry yet is appended to the
@@ -249,15 +251,18 @@ func (r *refresher) refreshSites(sitesStruct *ast.StructLit, sites []*extract.Si
 // facts.call is appended to its struct, in the indentation that struct
 // already uses.
 //
-// A committed list that already holds the fresh items is left alone, in
-// whatever order and layout it is written: re-rendering an identical fact
-// would put layout noise into the diff of every refresh.
+// A committed list that already holds the fresh items in the fresh order is
+// left alone, in whatever layout it is written: re-rendering an identical
+// fact would put layout noise into the diff of every refresh. A list in
+// another order is stale presentation, because the extractor's order is the
+// canonical one; it is rendered once in the standard form and order and is
+// stable from then on.
 func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	indent := r.indentOf(entry, "\t\t")
 
 	location := quotedLines(indent+"\t", s.Locations)
 	if field := fieldOf(entry, "location"); field != nil && field.Value != nil {
-		if !sameItems(field.Value, s.Locations) {
+		if !sameList(field.Value, s.Locations) {
 			r.replace(field.Value, location)
 		}
 	} else {
@@ -281,11 +286,11 @@ func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	call := fieldOf(facts, "call")
 	switch {
 	case len(s.Calls) == 0:
-		if call != nil && !sameItems(call.Value, nil) {
+		if call != nil && !sameList(call.Value, nil) {
 			r.removeField(call) // the extractor no longer sees any call here
 		}
 	case call != nil && call.Value != nil:
-		if !sameItems(call.Value, s.Calls) {
+		if !sameList(call.Value, s.Calls) {
 			r.replace(call.Value, quotedList(s.Calls))
 		}
 	default:
@@ -294,33 +299,26 @@ func (r *refresher) refreshEntry(entry *ast.StructLit, s *extract.Site) {
 	}
 }
 
-// sameItems reports whether a committed list literal holds exactly the
-// items of fresh, each one as often. Order and layout do not count: they
-// are presentation, not fact. Anything else is never the same, be it a
-// reference, a non-string element or a list of another length, so the
-// fresh list replaces it in the standard form.
-func sameItems(committed ast.Expr, fresh []string) bool {
+// sameList reports whether a committed list literal holds exactly the
+// items of fresh, in the order of fresh: the same length, and element i
+// equal to fresh[i]. Layout does not count, it is presentation. Anything
+// else is another list, be it another order, a reference, a non-string
+// element or another length, so the fresh list replaces it in the standard
+// form.
+func sameList(committed ast.Expr, fresh []string) bool {
 	list, ok := committed.(*ast.ListLit)
 	if !ok || len(list.Elts) != len(fresh) {
 		return false
 	}
-	counts := make(map[string]int, len(list.Elts))
-	for _, elt := range list.Elts {
+	for i, elt := range list.Elts {
 		lit, ok := elt.(*ast.BasicLit)
 		if !ok || lit.Kind != token.STRING {
 			return false
 		}
 		item, err := cueliteral.Unquote(lit.Value)
-		if err != nil {
+		if err != nil || item != fresh[i] {
 			return false
 		}
-		counts[item]++
-	}
-	for _, item := range fresh {
-		if counts[item] == 0 {
-			return false
-		}
-		counts[item]--
 	}
 
 	return true

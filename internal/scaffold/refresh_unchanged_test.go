@@ -11,11 +11,13 @@ import (
 
 // These cases pin the other half of the contract of RefreshFacts: it keeps
 // every byte it does not have to change. A location list or a facts.call
-// list that already holds the extracted items stays as written, in whatever
-// order and layout, so refreshing an unchanged tree leaves every entry
-// alone; only a list whose items differ is rendered in the standard form.
-// Like the cases in refresh_test.go, every input and expectation is written
-// as the CUE text of the file.
+// list that already holds the extracted items, in the extracted order,
+// stays as written, in whatever layout, so refreshing an unchanged tree
+// leaves every entry alone. A list in another order is stale presentation:
+// the extractor's order is the canonical one, so the list is rendered once
+// in the standard form and order and is stable from then on. Like the cases
+// in refresh_test.go, every input and expectation is written as the CUE
+// text of the file.
 
 const (
 	// unchangedDate and unchangedCommit are the stamp every refresh here
@@ -114,13 +116,24 @@ const (
 	}
 `
 
-	// shuffledCallRead lists two calls in another order than the scaffold
+	// shuffledCallRead lists two calls in another order than the extractor
 	// would.
 	shuffledCallRead = `	"a.Read": {
 		location: ["a.go:1"]
 		family: "file-read"
 		facts: {
 			call: ["os.Stat", "os.ReadFile"]
+		}
+	}
+`
+
+	// twoCallsRead lists the calls of shuffledCallRead in the extractor's
+	// order.
+	twoCallsRead = `	"a.Read": {
+		location: ["a.go:1"]
+		family: "file-read"
+		facts: {
+			call: ["os.ReadFile", "os.Stat"]
 		}
 	}
 `
@@ -242,16 +255,16 @@ func TestRefreshFacts_UnchangedListsStay(t *testing.T) {
 			want:     oneSiteFile(stampedAudit(1), oneLineRead),
 		},
 		{
-			name:     "a one-line list in another order stays",
+			name:     "a list in another order is rendered once in the standard form and order",
 			existing: oneSiteFile(committedLongAgo, shuffledOneLineRead),
 			sites:    []*extract.Site{oneRead(twoLocs, nil)},
-			want:     oneSiteFile(stampedAudit(2), shuffledOneLineRead),
+			want:     oneSiteFile(stampedAudit(2), ascendingRead),
 		},
 		{
-			name:     "a list one item per line in another order stays",
+			name:     "a list one item per line in another order is rendered in the extracted order",
 			existing: oneSiteFile(committedLongAgo, shuffledRead),
 			sites:    []*extract.Site{oneRead(twoLocs, nil)},
-			want:     oneSiteFile(stampedAudit(2), shuffledRead),
+			want:     oneSiteFile(stampedAudit(2), ascendingRead),
 		},
 		{
 			name:     "identical calls in the inline form stay, and with them the whole entry",
@@ -260,10 +273,10 @@ func TestRefreshFacts_UnchangedListsStay(t *testing.T) {
 			want:     oneSiteFile(stampedAudit(1), inlineRead),
 		},
 		{
-			name:     "calls in another order stay",
+			name:     "calls in another order are rendered in the extracted order",
 			existing: oneSiteFile(committedLongAgo, shuffledCallRead),
 			sites:    []*extract.Site{oneRead(oneLoc, []string{"os.ReadFile", "os.Stat"})},
-			want:     oneSiteFile(stampedAudit(1), shuffledCallRead),
+			want:     oneSiteFile(stampedAudit(1), twoCallsRead),
 		},
 		{
 			name:     "an entry with a hand-written claims block stays byte for byte",
