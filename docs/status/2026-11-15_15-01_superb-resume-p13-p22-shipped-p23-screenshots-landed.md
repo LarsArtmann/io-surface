@@ -223,7 +223,7 @@ GitHub mirror and CI have seen nothing since the morning push).
 Immediate finishers (this plan):
 
 1. ~~P23: visually review both 320px screenshots; close #127 with the evidence pointers.~~ done — visual review DONE 2026-11-21 — real overflow found via a measurement probe and fixed (table-wrap, min-width:0, overflow-wrap), scrollWidth 305 ≤ 320 on all 3 pages; #127 closed (commit `b6e88ec`; CHANGELOG.md:216; report 2026-11-21_19-55 §a1)
-2. ~~Wire `check-md-render.sh` into self-gate.sh + ci.yml (new step, mirrors the local gate).~~ done — self-gate stage "markdown render audit" (scripts/self-gate.sh:108-110) + ci.yml step (ci.yml:124), commits `5e36339`/`9b318dc`, green in real CI (report 2026-11-21_19-55 §a3)
+2. ~~Wire `check-md-render.sh` into self-gate.sh + ci.yml (new step, mirrors the local gate).~~ done — self-gate stage "markdown render audit" (scripts/self-gate.sh:126) + ci.yml step (ci.yml:141), commits `5e36339`/`9b318dc`, green in real CI (report 2026-11-21_19-55 §a3)
 3. ~~Turn the 320px recipe into `scripts/320px-shot.sh` (nix-declared deps, no /tmp reliance).~~ done — scripts/320px-shot.sh exists (chrome-headless-shell 320x2400 + SONAME_PKG table; the /tmp recipe is dead), commit `22da27c`; report 2026-11-21_19-55 §a2
 4. ~~P24: upstream repro drafts for #50 (cuelang) and #133 — verify-before-filing gate: source-level repro or no draft.~~ done — both packets shipped 2026-11-21 at source-level quality — docs/planning/2026-11-21_capslock-phantom-network-repro-packet.md (faithful 23-line repro) + 2026-11-21_go-finding-run-propertybag-packet.md (verified vs go-finding master bfd32c7); filing owner-gated (TODO rows 50/133 BLOCKED; report 2026-11-21_19-55 §a4/§a5)
 5. ~~P25: fleet packets #40/#41/#42 (upstream findings) + #155 (gogenfilter/dnsblockd CI pin confirmations).~~ done — packet shipped — docs/planning/2026-11-21_forgejo-fleet-unblock-packets.md §1-§4; TODO rows 40/41/42/155 carry their packet sections; execution blocked on the owner's Forgejo token (report 2026-11-21_19-55 §a6)
@@ -240,7 +240,7 @@ Owner decisions queued (packets/rows ready):
 
 New work minted today (rows exist, unscheduled):
 14. ~~#168 — report-level golden for `check` text output (45 min, pattern exists in TestGolden_LintOutput).~~ done — CHANGELOG.md:249 purge bullet; TestGolden_CheckOutput + testdata/check-text.golden exist today (cmd/io-surface/check_golden_test.go, commit `7b868f5`; report 2026-11-21_19-55 §a10)
-15. ~~#169 — docs-gates binary freshness tripwire in self-gate/doctor.~~ done — CHANGELOG.md:250 purge bullet; tripwire stage live at scripts/self-gate.sh:114 (commit `04b19b2`); severity settled at WARN by owner decision 2026-12-06 (TODO row 182 struck)
+15. ~~#169 — docs-gates binary freshness tripwire in self-gate/doctor.~~ done — CHANGELOG.md:250 purge bullet; tripwire stage live at scripts/self-gate.sh:132 (commit `04b19b2`); severity settled at WARN by owner decision 2026-12-06 (TODO row 182 struck)
 16. ~~#170 — provider DAG e2e through BuildFlow itself (toolsdk Detect face → BuildFlow run).~~ done — TODO row 170 struck DONE 2026-11-22 — scratch-module e2e proven on buildflow be700ae (Detect face → lint → go-finding → BuildFlow report); recipe in docs/evidence/README.md
 17. ~~Candidate row: name the stdout-sink serial trap in AGENTS.md testing patterns.~~ done — named trap in AGENTS.md:139-140 Testing patterns ("The sink is process-global and serial: never t.Parallel() a runApp test"); mega-purge report 2026-11-22_14-57 §a9
 18. Candidate row: docs-gates upstream idea — warn when a mint row genericizes an anchor token (DF margin print).
@@ -270,8 +270,8 @@ io-surface product surface:
 36. ~~INVENTORY.md self-hosting note in README could name the appendix explicitly (one line, next docs touch).~~ done — README.md:117-119 command table + "The lint radar as a document appendix" section (README.md:156-168) name the appendix explicitly
 
 Docs hygiene:
-37. ~~docs/evidence/README.md provenance contract: register the 320px-audit artifacts (script + PNGs) once #127 closes.~~ done — docs/evidence/README.md:112-118 registers 320px-audit/ with producer script + probe provenance
-38. ~~AGENTS.md: the commands block should gain check-md-render.sh when wired.~~ **Superseded — the wiring landed as a self-gate.sh stage + ci.yml step (self-gate.sh:108-110, ci.yml:124) — AGENTS.md covers it via the self-gate line "THE WHOLE ci.yml test job locally" (AGENTS.md:23) instead of a separate commands-block entry.**
+37. ~~docs/evidence/README.md provenance contract: register the 320px-audit artifacts (script + PNGs) once #127 closes.~~ done — docs/evidence/README.md:143-149 registers 320px-audit/ with producer script + probe provenance
+38. ~~AGENTS.md: the commands block should gain check-md-render.sh when wired.~~ **Superseded — the wiring landed as a self-gate.sh stage + ci.yml step (self-gate.sh:126, ci.yml:141) — AGENTS.md covers it via the self-gate line "THE WHOLE ci.yml test job locally" (AGENTS.md:23) instead of a separate commands-block entry.**
 39. ~~docs-health skill: add today's matcher facts (see #19) so the next session doesn't re-derive them.~~ done — same landing as item 19 — TODO row 179 struck DONE 2026-11-22 (SKILLS docs-health SKILL.md:144-148)
 40. ~~AGENTS.md sharp edges: the vendorHash recipe now distinguishes real-vs-noise — worth a matching note in the BuildFlow repo's own AGENTS (cross-repo courtesy, one line).~~ done — the vendorHash real-vs-noise recipe is live in BuildFlow AGENTS.md §"Stale vendorHash or nix-build OOM" (line 99; TODO row 180 evidence "courtesy half DONE 2026-11-22")
 
@@ -285,7 +285,7 @@ Deeper queues (not this plan, kept visible):
 47. ~~baseline.cue: the 2 shadow-capability phantoms should name their verifying command in-note (they do — re-verify at next release).~~ done — re-verified at the v0.6.0 cut — CI absorb step shows 0 drift, both phantoms alive under pinned capslock v0.3.4 (TODO row 173 struck verdict)
 48. ~~CONTRIBUTING.md still mentions golangci-lint which CI never runs (pre-existing; one-line fix candidate).~~ done — CONTRIBUTING.md:32-33 now states "No golangci-lint and no .golangci.yml exist here by design" — the stale mention is gone
 49. dprint.json covers non-Go files but nothing enforces it locally (pre-existing; self-gate covers INVENTORY.md only).
-50. ~~TODO_LIST cadence: 4 struck rows unarchived (threshold 20) — purge ritual not owed yet, but the next batch of closures should trigger the archive sweep in the same session.~~ done — the ritual ran 2026-11-22 — mega-purge collected 165 struck rows into CHANGELOG bullets, TODO_LIST 292→65 lines, cadence PURGE-HEALTHY (report 2026-11-22_14-57 §a2); the recurrence is tracked in TODO row 192
+50. ~~TODO_LIST cadence: 4 struck rows unarchived (threshold 20) — purge ritual not owed yet, but the next batch of closures should trigger the archive sweep in the same session.~~ done — the ritual ran 2026-11-22 — mega-purge collected 159 struck rows into CHANGELOG bullets (165 struck total; the 6 purge-eaten OPEN rows were recovered per §d1 of the same report), TODO_LIST 292→65 lines, cadence PURGE-HEALTHY (report 2026-11-22_14-57 §a2); the recurrence is tracked in TODO row 192
 
 ## §g — THREE QUESTIONS I CANNOT ANSWER MYSELF
 
