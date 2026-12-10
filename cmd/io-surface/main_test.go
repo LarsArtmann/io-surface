@@ -727,6 +727,227 @@ func TestRunInit_NoSites(t *testing.T) {
 	}
 }
 
+// readerSource is the one I/O site of the throwaway repo the forced-refresh
+// test runs against: a function under a default scan dir whose os.ReadFile
+// call the extractor resolves.
+const readerSource = `package pack
+
+import "os"
+
+func Read(p string) ([]byte, error) {
+	return os.ReadFile(p)
+}
+`
+
+// committedClaims declares the gate policy in the sibling file. A concrete
+// value wins over facts.cue under unification, so the forced refresh must
+// drop the field there instead of leaving two conflicting copies behind.
+const committedClaims = `// claims.cue — human judgment. Tooling never overwrites this file.
+package io_surface
+
+// The policy lives here: a second copy in facts.cue can only conflict.
+enforcement: "audit"
+`
+
+const (
+	// staleReportedEntry is the committed entry for the site extraction
+	// still reports. Its location names a line the fixture tree disproves;
+	// its inline claims block is judgment the mechanical file carries.
+	staleReportedEntry = `	"internal/pack.Read": {
+		location: [
+			"internal/pack/reader.go:999",
+		]
+		family: "file-read"
+		claims: {
+			resource: "config file passed by the caller"
+			trigger:  "every Read call"
+		}
+		facts: {
+			call: ["os.ReadFile"]
+		}
+	}
+`
+	// inlineClaims is the judgment block whose bytes must survive the
+	// refresh of the entry around them.
+	inlineClaims = `		claims: {
+			resource: "config file passed by the caller"
+			trigger:  "every Read call"
+		}
+`
+	// blindSiteEntry declares I/O the extractor cannot see (extractable:
+	// false) with its claims inline. Nothing in it is a fact, so a refresh
+	// must not touch a byte of it.
+	blindSiteEntry = `	"internal/pack.TimerWheel": {
+		family: "env"
+		facts: extractable: false
+		claims: resource: "timer wheel"
+	}
+`
+	// handScope is a scope block that is not the scaffold default: if the
+	// refresh regenerated it, the text would change.
+	handScope = `scope: {
+	in: ["custom in"]
+	out: ["custom out"]
+}`
+)
+
+// committedFactsText assembles the committed facts.cue from its pieces, so
+// the assertions quote the very bytes the fixture wrote.
+func committedFactsText() string {
+	return `// facts.cue — the committed snapshot. Locations may go stale; the refresh
+// moves them. Judgment and blind declarations must survive it.
+package io_surface
+
+audit: {
+	commit: "old"
+	date:   "2020-01-01"
+	claims: 2
+	method: "hand"
+}
+
+enforcement: "gate"
+
+` + handScope + `
+
+sites: {
+` + staleReportedEntry + blindSiteEntry + `}
+`
+}
+
+// forceFixtureRoot builds the throwaway repo: one os.ReadFile site under a
+// default scan dir, and a committed manifest whose schema.cue is the
+// embedded standard schema, copied from the scaffold's source of truth
+// (never a second hand-written copy). It returns the root and the manifest
+// files it wrote, so assertions compare against the very bytes on disk.
+func forceFixtureRoot(t *testing.T) (string, map[string][]byte) {
+	t.Helper()
+
+	root := t.TempDir()
+	var scanDir string
+	for _, dir := range extract.DefaultDirs() {
+		if dir == "internal" {
+			scanDir = dir
+		}
+	}
+	if scanDir == "" {
+		t.Fatalf("extract.DefaultDirs() = %v lost the \"internal\" dir the fixture scans", extract.DefaultDirs())
+	}
+	pack := filepath.Join(root, scanDir, "pack")
+	if err := os.MkdirAll(pack, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pack, "reader.go"), []byte(readerSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := filepath.Join(root, scaffold.Dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	written := map[string][]byte{
+		"schema.cue": scaffold.Files(root, nil, "2020-01-01")["schema.cue"],
+		"claims.cue": []byte(committedClaims),
+		"facts.cue":  []byte(committedFactsText()),
+	}
+	for name, body := range written {
+		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return root, written
+}
+
+// readFacts reads the facts.cue a run left on disk, so assertions compare
+// full text against full text.
+func readFacts(t *testing.T, root string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(root, scaffold.Dir, "facts.cue"))
+	if err != nil {
+		t.Fatalf("read facts.cue: %v", err)
+	}
+
+	return string(raw)
+}
+
+// lineOf returns the 1-based line of substr in src, failing the test when
+// the fixture lost the call the contract is about.
+func lineOf(t *testing.T, src, substr string) int {
+	t.Helper()
+	at := strings.Index(src, substr)
+	if at < 0 {
+		t.Fatalf("fixture source lost %q:\n%s", substr, src)
+	}
+
+	return 1 + strings.Count(src[:at], "\n")
+}
+
+// TestRunInit_ForceKeepsBlindSiteAndClaims pins the user-visible contract of
+// `init --force` over a committed manifest (issue #5) through the real CLI:
+// the refresh moves only facts — the reported site's stale location becomes
+// the real call line while its inline claims, the blind declaration and the
+// hand-written scope survive byte for byte, and the policy the claims.cue
+// sibling declares is dropped from facts.cue instead of conflicting with it.
+// The siblings are never touched, the gate stays green, and a second forced
+// run is a no-op (outside git the audit commit is the literal working-tree,
+// so it cannot move between the runs).
+func TestRunInit_ForceKeepsBlindSiteAndClaims(t *testing.T) {
+	root, written := forceFixtureRoot(t)
+	if !strings.Contains(readFacts(t, root), "reader.go:999") {
+		t.Fatalf("the fixture facts.cue lost its stale location; the refresh pin would be vacuous:\n%s", readFacts(t, root))
+	}
+
+	out, err := runApp(t, "init", "--root", root, "--force")
+	if err != nil {
+		t.Fatalf("init --force: %v (out: %s)", err, out)
+	}
+
+	wantLoc := fmt.Sprintf("internal/pack/reader.go:%d", lineOf(t, readerSource, "os.ReadFile"))
+	got := readFacts(t, root)
+	if strings.Contains(got, "reader.go:999") {
+		t.Errorf("the stale location survived the forced refresh\nwant it replaced, got:\n%s", got)
+	}
+	if !strings.Contains(got, wantLoc) {
+		t.Errorf("the refreshed location list lacks the real call line %q\nwant it present, got:\n%s", wantLoc, got)
+	}
+	if !strings.Contains(got, inlineClaims) {
+		t.Errorf("the reported entry's inline claims did not survive\nwant:\n%s\ngot:\n%s", inlineClaims, got)
+	}
+	if !strings.Contains(got, blindSiteEntry) {
+		t.Errorf("the blind declaration did not survive byte for byte\nwant:\n%s\ngot:\n%s", blindSiteEntry, got)
+	}
+	if !strings.Contains(got, handScope) {
+		t.Errorf("the hand-written scope block did not survive\nwant:\n%s\ngot:\n%s", handScope, got)
+	}
+	if strings.Contains(got, "enforcement:") {
+		t.Errorf("facts.cue still carries a policy the claims.cue sibling declares:\n%s", got)
+	}
+	for _, name := range []string{"schema.cue", "claims.cue"} {
+		sibling, sErr := os.ReadFile(filepath.Join(root, scaffold.Dir, name))
+		if sErr != nil {
+			t.Fatalf("read %s: %v", name, sErr)
+		}
+		if !bytes.Equal(sibling, written[name]) {
+			t.Errorf("%s was modified by the forced refresh\nwant %d bytes:\n%s\ngot %d bytes:\n%s", name, len(written[name]), written[name], len(sibling), sibling)
+		}
+	}
+
+	out, err = runApp(t, "check", "--root", root)
+	if err != nil {
+		t.Fatalf("check after the forced refresh: %v (out: %s)", err, out)
+	}
+	if !strings.Contains(out, "0 errors") {
+		t.Errorf("check must be green in substance, not merely audit-demoted, out:\n%s", out)
+	}
+
+	if _, err := runApp(t, "init", "--root", root, "--force"); err != nil {
+		t.Fatalf("second init --force: %v", err)
+	}
+	if second := readFacts(t, root); second != got {
+		t.Errorf("the second forced refresh changed facts.cue (outside git the audit commit is the literal working-tree and cannot move)\nfirst run:\n%s\nsecond run:\n%s", got, second)
+	}
+}
+
 // TestExtractStats pins the histogram shape: a header, per-package rows, and
 // a TOTAL line whose site count matches the JSON extraction.
 func TestExtractStats(t *testing.T) {
