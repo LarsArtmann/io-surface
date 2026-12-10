@@ -82,6 +82,7 @@ func TestEsc(t *testing.T) {
 		{"plain message stays byte-identical", "declared site no longer extracted", "declared site no longer extracted"},
 		{"one pipe becomes the escaped form", "os.WriteFile|truncate risk", "os.WriteFile\\|truncate risk"},
 		{"every pipe in one message is escaped", "a|b|c", "a\\|b\\|c"},
+		{"already-escaped pipe is not double-escaped", "\\|", "\\|"},
 		{"code-span pipe is escaped like any other (no code-span awareness)", "`a|b`", "`a\\|b`"},
 		{"newline and tab pass through untouched (esc only rewrites pipes)", "line one\nline two\tend", "line one\nline two\tend"},
 		{"empty message stays empty", "", ""},
