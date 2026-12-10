@@ -5,7 +5,7 @@
 package io_surface
 
 audit: {
-	commit: "2a108ff"
+	commit: "f4051a2"
 	date:   "2026-12-10"
 	claims: 27
 	method: "io-surface extract (AST, stdlib-only)"
@@ -165,10 +165,10 @@ sites: {
 	}
 	"internal/scaffold.Write": {
 		location: [
-			"internal/scaffold/scaffold.go:117",
-			"internal/scaffold/scaffold.go:121",
 			"internal/scaffold/scaffold.go:91",
 			"internal/scaffold/scaffold.go:94",
+			"internal/scaffold/scaffold.go:117",
+			"internal/scaffold/scaffold.go:121",
 		]
 		family: "file-write"
 		facts: {

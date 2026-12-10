@@ -45,7 +45,7 @@ CI fails when this block goes stale (`render --doc … --check`).
 | `cmd/io-surface.runRender`         | `cmd/io-surface/commands.go:338`         | —                                            | —                                                   | —            | —    | —     |
 | `cmd/io-surface.writeDocVerified`  | `cmd/io-surface/commands.go:359`         | inventory doc (--doc FILE), in-place rewrite | every `io-surface render --doc` apply (not --check) | atomic-write | —    | —     |
 | `internal/manifest.AppendBaseline` | `internal/manifest/baseline_write.go:41` | baseline.cue of the manifest being edited    | every `io-surface baseline add` run                 | —            | —    | —     |
-| `internal/scaffold.Write`          | `internal/scaffold/scaffold.go:117`      | —                                            | —                                                   | —            | —    | —     |
+| `internal/scaffold.Write`          | `internal/scaffold/scaffold.go:91`       | —                                            | —                                                   | —            | —    | —     |
 
 ### Judgments
 
