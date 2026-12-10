@@ -40,7 +40,7 @@ type checkFlags struct {
 }
 
 type initFlags struct {
-	Force bool `flag:"force" help:"refresh facts.cue in an existing manifest (never touches claims/baseline/schema)"`
+	Force bool `flag:"force" help:"refresh facts.cue in an existing manifest, seeded from that manifest so declared-but-blind sites and inline claims survive; claims.cue, baseline.cue, schema.cue and capabilities.cue are never overwritten once present, only created when missing"`
 }
 
 type versionFlags struct {
@@ -182,6 +182,18 @@ func runCheck(_ context.Context, root *rootFlags, flags checkFlags) error {
 	return nil
 }
 
+// plural returns the count's noun: the singular form when n is exactly 1,
+// the plural otherwise — 0 included, because "0 errors" already reads as a
+// plural count. One branch shared by every summary line, so none of them
+// prints "1 sites"/"1 infos" again.
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+
+	return many
+}
+
 func printReport(rep *check.Report, w io.Writer) {
 	for _, f := range rep.Findings {
 		loc := ""
@@ -191,9 +203,10 @@ func printReport(rep *check.Report, w io.Writer) {
 		_, _ = fmt.Fprintf(w, "%-7s %-32s %s\n", f.Severity, f.Rule, f.ID+loc)
 		_, _ = fmt.Fprintf(w, "        %s\n", f.Message)
 	}
-	_, _ = fmt.Fprintf(w, "io-surface: %d declared, %d extracted (%d resolved, %d token), %d baselined — %d errors, %d warnings, %d infos\n",
+	_, _ = fmt.Fprintf(w, "io-surface: %d declared, %d extracted (%d resolved, %d token), %d baselined — %s, %s, %s\n",
 		rep.Stats.Declared, rep.Stats.Extracted, rep.Stats.Resolved, rep.Stats.Token,
-		rep.Stats.Baselined, rep.Stats.Errors, rep.Stats.Warnings, rep.Stats.Infos)
+		rep.Stats.Baselined, plural(rep.Stats.Errors, "error", "errors"),
+		plural(rep.Stats.Warnings, "warning", "warnings"), plural(rep.Stats.Infos, "info", "infos"))
 }
 
 func runInit(_ context.Context, root *rootFlags, flags initFlags) error {
@@ -213,7 +226,9 @@ func runInit(_ context.Context, root *rootFlags, flags initFlags) error {
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(stdout, "io-surface: wrote %s (%d sites, %d families)\n", dir, len(sites), countFamilies(sites))
+	_, _ = fmt.Fprintf(stdout, "io-surface: wrote %s (%s in %s)\n", dir,
+		plural(len(sites), "extracted site", "extracted sites"),
+		plural(countFamilies(sites), "family", "families"))
 	_, _ = fmt.Fprintf(stdout, "next: io-surface check --root %s\n", root.Root)
 
 	return nil
@@ -620,9 +635,10 @@ func printLintReport(rep *check.Report, w io.Writer) {
 		_, _ = fmt.Fprintf(w, "%-7s %-32s %s\n", f.Severity, f.Rule, f.ID+loc)
 		_, _ = fmt.Fprintf(w, "        %s\n", f.Message)
 	}
-	_, _ = fmt.Fprintf(w, "io-surface lint: %d sites (%d resolved, %d token) — %d errors, %d warnings, %d infos (report only; pass --enforce to fail on errors)\n",
-		rep.Stats.Extracted, rep.Stats.Resolved, rep.Stats.Token,
-		rep.Stats.Errors, rep.Stats.Warnings, rep.Stats.Infos)
+	_, _ = fmt.Fprintf(w, "io-surface lint: %s (%d resolved, %d token) — %s, %s, %s (report only; pass --enforce to fail on errors)\n",
+		plural(rep.Stats.Extracted, "site", "sites"), rep.Stats.Resolved, rep.Stats.Token,
+		plural(rep.Stats.Errors, "error", "errors"), plural(rep.Stats.Warnings, "warning", "warnings"),
+		plural(rep.Stats.Infos, "info", "infos"))
 }
 
 // printGitHubAnnotations renders findings as GitHub workflow commands
@@ -646,9 +662,10 @@ func printGitHubAnnotations(rep *check.Report, w io.Writer) {
 		}
 		_, _ = fmt.Fprintf(w, "::%s %s::%s\n", cmd, props, githubEscape(f.Message))
 	}
-	_, _ = fmt.Fprintf(w, "::notice title=io-surface lint::%d sites (%d resolved, %d token) — %d errors, %d warnings, %d infos (report only; pass --enforce to fail on errors)\n",
-		rep.Stats.Extracted, rep.Stats.Resolved, rep.Stats.Token,
-		rep.Stats.Errors, rep.Stats.Warnings, rep.Stats.Infos)
+	_, _ = fmt.Fprintf(w, "::notice title=io-surface lint::%s (%d resolved, %d token) — %s, %s, %s (report only; pass --enforce to fail on errors)\n",
+		plural(rep.Stats.Extracted, "site", "sites"), rep.Stats.Resolved, rep.Stats.Token,
+		plural(rep.Stats.Errors, "error", "errors"), plural(rep.Stats.Warnings, "warning", "warnings"),
+		plural(rep.Stats.Infos, "info", "infos"))
 }
 
 // splitAnnotationLocation splits the repo-relative "path:line" location
