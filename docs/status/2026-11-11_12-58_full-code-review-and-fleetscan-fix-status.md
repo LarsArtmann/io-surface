@@ -39,23 +39,23 @@ and finished with the full gate battery green.
 
 | #  | Work                                                                                                                                                                                                                                                                          | Evidence                                                                                          |
 | -- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| ~~1~~  | ~~3-repo fleetscan run + aggregate written to docs/evidence (per convention, never /tmp)~~ done at `126ee53` | ~~`docs/evidence/fleetscan-2026-11-11.json`; 3/3 scanned, exit 0~~ |
-| ~~2~~  | ~~Root-caused the SDK zero-scan artifact (default dirs `cmd`+`internal` hardcoded; SDK has neither)~~ done at `126ee53` | ~~`internal/extract/tables.go`, supplemental `lint --dirs .` → 62 sites / 57 resolved / 37 findings~~ |
+| ~~1~~  | ~~3-repo fleetscan run + aggregate written to docs/evidence (per convention, never /tmp)~~ done — aggregate added `cdeca44`, fixed 3-repo re-run `e948ed1` | ~~`docs/evidence/fleetscan-2026-11-11.json`; 3/3 scanned, exit 0~~ |
+| ~~2~~  | ~~Root-caused the SDK zero-scan artifact (default dirs `cmd`+`internal` hardcoded; SDK has neither)~~ done — analysis recorded in this report (§Session summary); the scanning fix is `a3ba99a` | ~~`internal/extract/tables.go`, supplemental `lint --dirs .` → 62 sites / 57 resolved / 37 findings~~ |
 | ~~3~~  | ~~Pareto review plan (tiers 1%/4%/20%, task table, risk register, inlined D2 graph)~~ done at `126ee53` | ~~`docs/planning/2026-11-11_11-45_io-surface-full-code-review-plan.html`~~ |
-| ~~4~~  | ~~**Severity-sort correctness fix**: findings sorted lexically (`error < info < warning`) — warnings buried under infos; now strongest-first via `Severity.rank()` + `sortFindings` + pin test~~ done at `126ee53` | ~~`internal/check/check.go`, `TestSortFindings_StrongestFirst` green~~ |
-| ~~5~~  | ~~**Split brain #1 closed**: default scan dirs existed as literals in extract AND check → single source `extract.DefaultDirs()`~~ done at `126ee53` | ~~`internal/extract/tables.go`, `internal/check/check.go` (`effectiveDirs` reads it)~~ |
-| ~~6~~  | ~~**Split brain #2 closed**: BuildFlow provider hardcoded `"docs","architecture","io-surface"` instead of `manifest.Dir` (the once-only invariant)~~ done at `126ee53` | ~~`provider/provider.go:55`; provider tests green~~ |
-| ~~7~~  | ~~**fleetscan silent-zero fix**: rescans with `--dirs .` when NEITHER default dir exists on disk; aggregate records `dirs` per repo; re-run verified (SDK 62/37, others unchanged)~~ done at `126ee53` | ~~`scripts/fleetscan.sh`, 3-repo re-run output~~ |
-| ~~8~~  | ~~`init` fixed: output through the swappable `stdout` sink (was raw `fmt.Printf`, invisible to the e2e seam); error message names the dirs actually scanned instead of always claiming cmd/internal~~ done at `126ee53` | ~~`cmd/io-surface/commands.go` `runInit`~~ |
-| ~~9~~  | ~~`--format` validation added to both faces (check: text/json/sarif; lint: + github) — unknown values now error instead of silently rendering text~~ done at `126ee53` | ~~`runCheck`/`runLint`; test suite green~~ |
-| ~~10~~ | ~~`baseline add --manifest` flag added (was the only manifest command hardwired to the default dir)~~ done at `126ee53` | ~~`baselineAddFlags` + threading; contract test green~~ |
-| ~~11~~ | ~~SARIF trailing-newline now follows its data into the sink; the lint-sarif golden gained exactly the one newline real stdout always had (deliberate `-update`, diff reviewed: `1328a1329`)~~ done at `126ee53` | ~~`cmd/io-surface/testdata/lint-sarif.golden`~~ |
-| ~~12~~ | ~~`absorb` CUE rendering escapes strings (`strconv.Quote`) — an `--engine-version` containing `"` can no longer produce invalid CUE~~ done at `126ee53` | ~~`internal/absorb/absorb.go` `quote()`~~ |
-| ~~13~~ | ~~Wrapper cleanup: `join`/`hasString` (check) and `contains` (extract, 10 sites incl. tests) deleted in favor of `strings.Join`/`slices.Contains`; lint.go duplicate criticality condition unified; provider odd `if n := 0;` init cleaned; seam-match precedence parenthesized~~ done at `126ee53` | ~~go build + full suite green~~ |
-| ~~14~~ | ~~Stale/lying comments fixed: phantom `ContractVersionMax` symbol, `ids`→`IDs`, scaffold's 4-file list missing `capabilities.cue`, duplicated `Dir` comment sentence~~ done at `126ee53` | ~~`manifest.go`, `scaffold.go`~~ |
-| ~~15~~ | ~~Full gate battery green AFTER all fixes: build, vet, `test -race` (12/12), gofmt-empty, self-check 0/0/0, facts refreshed + CI-filtered diff clean, INVENTORY re-rendered + `--check` fresh, self-lint 0 findings, dprint pass~~ done at `126ee53` | ~~command outputs in session log~~ |
-| ~~16~~ | ~~Review report + harvest: TODO_LIST §"Full code review" (#157 DONE, #158–160 open), CHANGELOG Unreleased (3 Added / 5 Fixed), AGENTS.md invariant extended (default dirs once; provider joins `manifest.Dir`)~~ done at `126ee53` | ~~`docs/reviews/2026-11-11_11-42_full-code-review.html`, TODO_LIST, CHANGELOG, AGENTS.md~~ |
-| ~~17~~ | ~~schema.cue copies byte-identical re-verified (`diff` clean) — the frozen contract was not touched~~ done at `126ee53` | ~~`diff internal/scaffold/schema.cue docs/architecture/io-surface/schema.cue`~~ |
+| ~~4~~  | ~~**Severity-sort correctness fix**: findings sorted lexically (`error < info < warning`) — warnings buried under infos; now strongest-first via `Severity.rank()` + `sortFindings` + pin test~~ done at `fd45171` | ~~`internal/check/check.go`, `TestSortFindings_StrongestFirst` green~~ |
+| ~~5~~  | ~~**Split brain #1 closed**: default scan dirs existed as literals in extract AND check → single source `extract.DefaultDirs()`~~ done at `59e54c5` | ~~`internal/extract/tables.go`, `internal/check/check.go` (`effectiveDirs` reads it)~~ |
+| ~~6~~  | ~~**Split brain #2 closed**: BuildFlow provider hardcoded `"docs","architecture","io-surface"` instead of `manifest.Dir` (the once-only invariant)~~ done at `a3ba99a` | ~~`provider/provider.go:55`; provider tests green~~ |
+| ~~7~~  | ~~**fleetscan silent-zero fix**: rescans with `--dirs .` when NEITHER default dir exists on disk; aggregate records `dirs` per repo; re-run verified (SDK 62/37, others unchanged)~~ done at `a3ba99a` | ~~`scripts/fleetscan.sh`, 3-repo re-run output~~ |
+| ~~8~~  | ~~`init` fixed: output through the swappable `stdout` sink (was raw `fmt.Printf`, invisible to the e2e seam); error message names the dirs actually scanned instead of always claiming cmd/internal~~ done at `61b393b` | ~~`cmd/io-surface/commands.go` `runInit`~~ |
+| ~~9~~  | ~~`--format` validation added to both faces (check: text/json/sarif; lint: + github) — unknown values now error instead of silently rendering text~~ done at `61b393b` | ~~`runCheck`/`runLint`; test suite green~~ |
+| ~~10~~ | ~~`baseline add --manifest` flag added (was the only manifest command hardwired to the default dir)~~ done at `61b393b` | ~~`baselineAddFlags` + threading; contract test green~~ |
+| ~~11~~ | ~~SARIF trailing-newline now follows its data into the sink; the lint-sarif golden gained exactly the one newline real stdout always had (deliberate `-update`, diff reviewed: `1328a1329`)~~ done at `61b393b` | ~~`cmd/io-surface/testdata/lint-sarif.golden`~~ |
+| ~~12~~ | ~~`absorb` CUE rendering escapes strings (`strconv.Quote`) — an `--engine-version` containing `"` can no longer produce invalid CUE~~ done at `a3ba99a` | ~~`internal/absorb/absorb.go` `quote()`~~ |
+| ~~13~~ | ~~Wrapper cleanup: `join`/`hasString` (check) and `contains` (extract, 10 sites incl. tests) deleted in favor of `strings.Join`/`slices.Contains`; lint.go duplicate criticality condition unified; provider odd `if n := 0;` init cleaned; seam-match precedence parenthesized~~ done at `59e54c5` + `23cd6f0` + `a3ba99a` | ~~go build + full suite green~~ |
+| ~~14~~ | ~~Stale/lying comments fixed: phantom `ContractVersionMax` symbol, `ids`→`IDs`, scaffold's 4-file list missing `capabilities.cue`, duplicated `Dir` comment sentence~~ done at `23cd6f0` + `a3ba99a` | ~~`manifest.go`, `scaffold.go`~~ |
+| ~~15~~ | ~~Full gate battery green AFTER all fixes: build, vet, `test -race` (12/12), gofmt-empty, self-check 0/0/0, facts refreshed + CI-filtered diff clean, INVENTORY re-rendered + `--check` fresh, self-lint 0 findings, dprint pass~~ done — in-session gate battery run (build / vet / test -race 12/12 / gofmt / self-check / lint / dprint outputs in the session log); no commit carries a gate run | ~~command outputs in session log~~ |
+| ~~16~~ | ~~Review report + harvest: TODO_LIST §"Full code review" (#157 DONE, #158–160 open), CHANGELOG Unreleased (3 Added / 5 Fixed), AGENTS.md invariant extended (default dirs once; provider joins `manifest.Dir`)~~ done at `ab3eeac` | ~~`docs/reviews/2026-11-11_11-42_full-code-review.html`, TODO_LIST, CHANGELOG, AGENTS.md~~ |
+| ~~17~~ | ~~schema.cue copies byte-identical re-verified (`diff` clean) — the frozen contract was not touched~~ done — in-session `diff` re-verification (no commit); the copies stayed byte-identical | ~~`diff internal/scaffold/schema.cue docs/architecture/io-surface/schema.cue`~~ |
 
 ## b) PARTIALLY DONE
 
@@ -77,7 +77,7 @@ and finished with the full gate battery green.
 | ~~4~~ | ~~Full-fleet re-scan + evidence report refresh with the fixed fleetscan~~ done — `docs/evidence/fleetscan-2026-11-15.json` (170 repos) with provenance in `docs/evidence/README.md` | ~~Direct consequence of the fleetscan fix~~ |
 | 5 | Review of the CI workflow / hooks / flake (non-Go surface)                                                                         | Out of the declared review scope, still unreviewed                                |
 | ~~6~~ | ~~Push of the daemon's local commits to BOTH remotes + CI watch~~ done — CHANGELOG purge bullet "Push the 13 unpushed master commits to BOTH remotes" DONE 2026-11-08; later sessions pushed through `86e2ebe` with CI green (report 2026-11-22_20-31) | ~~I never push without an explicit ask~~ |
-| ~~7~~ | ~~The open 2026-11-08 backlog observed in TODO_LIST (#127, #132–136 v1.3 train, #139–146 dnsblockd/go-taskqueue, #147–156 remainder)~~ done — 165 rows purged 2026-11-21 into `CHANGELOG.md` as `TODO_LIST purge` bullets; survivors #27/#135/#136/#142/#143/#155 live in `TODO_LIST.md` | ~~Pre-existing; none touched this session~~ |
+| ~~7~~ | ~~The open 2026-11-08 backlog observed in TODO_LIST (#127, #132–136 v1.3 train, #139–146 dnsblockd/go-taskqueue, #147–156 remainder)~~ done — 159 rows purged 2026-11-21 into `CHANGELOG.md` as `TODO_LIST purge` bullets (165 struck total; the 6 purge-eaten OPEN rows were recovered per report 2026-11-22_14-57 §d1); survivors #27/#135/#136/#142/#143/#155 live in `TODO_LIST.md` | ~~Pre-existing; none touched this session~~ |
 
 ## d) TOTALLY FUCKED UP (honest incidents, all caught in-session)
 
@@ -91,7 +91,7 @@ Nothing shipped broken — but three things went wrong and deserve recording:
    Lesson: fleetscan should have refused to record a bare 0/0 without a
    "default dirs missing" marker — that marker NOW exists (the `dirs` field),
    which is the fix.
-2. ~~**Two editing accidents during fixes** (both caught immediately by the~~ done — both repaired in-session; `scripts/self-gate.sh` (`579cc6a`) is the guard
+2. ~~**Two editing accidents during fixes** (both caught immediately by the~~ done — both repaired in-session; `scripts/self-gate.sh` (`d47c395` script, `579cc6a` docs/row) is the guard
    gates, both repaired in the same minute): (a) my lint-face edit dropped the
    second `switch flags.Format {` line → syntax error caught by `go build`;
    (b) my TODO_LIST insertion consumed the "Remainder plan" section heading →
@@ -111,8 +111,7 @@ Nothing shipped broken — but three things went wrong and deserve recording:
    self-describe their scan scope (done) AND flag suspicious zeros (not done —
    a `suspectZero: true` when 0 sites AND default dirs were missing would have
    been impossible to miss).
-2. ~~**One local command for the whole gate battery.** I hand-ran the~~ done at `579cc6a` — `scripts/self-gate.sh`
-   8-command battery three times this session. TODO #156 (`scripts/self-gate.sh`)
+2. ~~**One local command for the whole gate battery.** I hand-ran the~~ done at `d47c395` (script) + `579cc6a` (docs/row) — `scripts/self-gate.sh` three times this session. TODO #156 (`scripts/self-gate.sh`)
    exists for exactly this — it would have made every verification step a
    single auditable command.
 3. **Behavior-change discipline in review sessions.** Fix-on-sight is right
@@ -123,8 +122,7 @@ Nothing shipped broken — but three things went wrong and deserve recording:
 4. **Fleet-shape migration care.** The `dirs` field changes the aggregate
    schema; the fleet evidence chain (docs/evidence/README.md provenance
    contract) should record that 2026-11-11 is the first `dirs`-aware report.
-5. ~~**Test the sink, not stdout.** The SARIF-newline bug existed because the~~ done — `cmd/io-surface/main_test.go` runs every handler against the swappable `stdout` sink
-   sink could silently diverge from real stdout. A cheap invariant test
+5. ~~**Test the sink, not stdout.** The SARIF-newline bug existed because the~~ done — the swappable `stdout` sink seam exists (`cmd/io-surface/main_test.go` `runApp` swaps `stdout = sink`, restore `os.Stdout`) and per-handler tests exercise it; NO test asserts that handlers write ONLY via the sink (nothing enumerates handlers or catches a raw-stdout bypass) — the invariant test itself goes to NEEDS ROW
    ("every handler writes ONLY to the sink") would have caught the runInit
    bypass without a review.
 6. ~~**Verify inherited claims mechanically.** The full review re-verified code~~ done — CHANGELOG purge bullet "Living-docs VERIFY + polish pass" DONE 2026-11-15, commit `7d9e97d`
@@ -150,10 +148,10 @@ Nothing shipped broken — but three things went wrong and deserve recording:
 | 6  | Re-run the three pilot gates (InboxClean, gogenfilter, dnsblockd) against the severity-order change                                                                | Med    | 20min  |
 | 7  | Survey fleet consumers of text/JSON finding order (does anything assume info-before-warning?)                                                                      | Med    | 30min  |
 | 8  | Record the `dirs`-field schema change in docs/evidence/README.md provenance contract                                                                               | Low    | 10min  |
-| ~~9~~  | ~~Sink-invariant test: assert every handler writes only via the `stdout` sink (kills the runInit-bypass class)~~ done — `cmd/io-surface/main_test.go` runs every handler against the swappable `stdout` sink (`stdout = sink`, restore `os.Stdout`) | ~~Med~~ | ~~30min~~ |
+| ~~9~~  | ~~Sink-invariant test: assert every handler writes only via the `stdout` sink (kills the runInit-bypass class)~~ done — the seam exists (`cmd/io-surface/main_test.go` `runApp` swaps `stdout = sink`, restore `os.Stdout`) and per-handler tests go through it (check/lint/init/absorb/render/extract/baseline/version all exercised); the invariant assertion (every handler writes ONLY via the sink) does not exist in any test — goes to NEEDS ROW ~~Med~~ | ~~30min~~ |
 | ~~10~~ | ~~Non-Go review pass: ci.yml, flake.nix, .githooks/pre-commit, .buildflow.yml~~ **NOT-DO — DUPLICATE — same ask as §c row 5 and the Missing cell of §b row 2 above; the non-Go surface (ci.yml, flake.nix, .githooks/pre-commit, .buildflow.yml) is unreviewed and remains carried by those two rows, never separately actioned.** | ~~Low~~ | ~~45min~~ |
 | ~~11~~ | ~~Verify README claims against code (rule-card count, status line, lint --help link)~~ done — CHANGELOG purge bullet "Living-docs VERIFY + polish pass" DONE 2026-11-15, commit `7d9e97d` | ~~Low~~ | ~~20min~~ |
-| ~~12~~ | ~~TODO #156: `scripts/self-gate.sh` — one local command mirroring ci.yml's battery~~ done at `579cc6a` | ~~Med~~ | ~~45min~~ |
+| ~~12~~ | ~~TODO #156: `scripts/self-gate.sh` — one local command mirroring ci.yml's battery~~ done at `d47c395` (script) + `579cc6a` (docs/row)
 | ~~13~~ | ~~TODO #158: decide + implement the honest SARIF shape for empty-location findings (verify go-finding's empty-path contract first)~~ done — CHANGELOG purge bullet "`emit.positionOf`: an empty location anchors SARIF" DONE 2026-11-15 | ~~Low~~ | ~~15min~~ |
 | ~~14~~ | ~~TODO #159: align lint-face finding order with check (deliberate golden re-pin)~~ done — CHANGELOG purge bullet "lint face prints findings in walk order" DONE 2026-11-15 | ~~Low~~ | ~~30min~~ |
 | ~~15~~ | ~~TODO #160: typed severity enum for `RuleDef` (owner-gated API change) ⚑~~ done — CHANGELOG purge bullet "`extract.RuleDef.Severity` is a raw string … make it a typed enum" DONE 2026-11-15 | ~~Low~~ | ~~30min~~ |
@@ -181,7 +179,7 @@ Nothing shipped broken — but three things went wrong and deserve recording:
 | ~~32~~ | ~~#132 M20 ROADMAP Q5 promotion evidence summary → owner decision~~ done — CHANGELOG purge bullet "M20 ROADMAP Q5 decision input" DONE 2026-11-15; commit `7d38e0f` | ~~Med~~ | ~~60min~~ |
 | ~~33~~ | ~~#151 W3 promotion re-scan per promotion-policy §9~~ done — CHANGELOG purge bullet "W3 promotion re-scan" DONE 2026-11-15 | ~~Low~~ | ~~1h~~ |
 | ~~34~~ | ~~#152 AGENTS.md slim to ≤220 lines (preflight warning fires every hook run; I added 8 lines this session, making it marginally worse)~~ done — CHANGELOG purge bullet "AGENTS.md slim to ≤220 lines" DONE 2026-11-15, commit `a8889d8` | ~~Low~~ | ~~1h~~ |
-| ~~35~~ | ~~#153 `render --lint` appendix option (one doc, both faces)~~ done at `c4c10e1` | ~~Low~~ | ~~2h~~ |
+| ~~35~~ | ~~#153 `render --lint` appendix option (one doc, both faces)~~ done — shipped 2026-11-15: sources `3c0359e`, tests + ci.yml `aaf0f6e`, docs/goldens `291071f`, row + INVENTORY `c4c10e1` ~~Low~~ | ~~2h~~ |
 | ~~36~~ | ~~#154 decide `--json` vs `--format` consolidation (shorthand keep/deprecate)~~ done — CHANGELOG purge bullet "Decide `--json` vs `--format` consolidation" DONE 2026-11-15; commit `37f21a0` | ~~Low~~ | ~~15min~~ |
 | ~~37~~ | ~~#149 cmd-level e2e tests for `--strict-weak` (and now `--strict-dirs`) flag parsing/exit codes~~ done at `0b70495` | ~~Low~~ | ~~30min~~ |
 | ~~38~~ | ~~#127 audit rendering checks: mobile 320px + visual pass of the .md reports on GitHub~~ done — CHANGELOG purge bullet "Audit rendering checks: mobile check" DONE 2026-11-21 | ~~Low~~ | ~~30min~~ |
