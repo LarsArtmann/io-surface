@@ -206,7 +206,7 @@ TODO_LIST._
 **io-surface repo (near-term, actionable):**
 9. Suppress/record the samber/lo decline for go-auto-upgrade so 24 warnings
 stop re-reporting every run (owner decision on mechanism).
-10. ~~Fix the 5 N+1-shape self-findings (hoist `os.Stat`/`os.ReadFile` out of~~ done — lint self-scan today reports none of the 5 sites (only new scaffold.go:112/146 infos from the manifest-first refresh): location.go:29 + tables.go:104,115 carry reasoned io-surface:ignore carve-outs (074367b 2026-11-08), scaffold.Write loop-Stat left the loop in the manifest-first refresh; facts.cue/INVENTORY freshness re-verified in later sessions (15-19 report: diff = audit stamp only)
+10. ~~Fix the 5 N+1-shape self-findings (hoist `os.Stat`/`os.ReadFile` out of~~ done — lint self-scan today reports none of the 5 sites (18 sites / 18 resolved / 0 token; 2 new scaffold.go:121/155 io-in-loop infos, the manifest-first-refresh sites): location.go:29 + tables.go:104,115 carry reasoned io-surface:ignore carve-outs (074367b 2026-11-08), scaffold.Write loop-Stat left the loop in the manifest-first refresh; facts.cue/INVENTORY freshness re-verified in later sessions (15-01 report §a4 records the post-code-move facts.cue refresh; the freshness gate is green today)
 ~~loops) — then `init --force` + INVENTORY regen.~~
 11. Add a fixture byte-stability test (hash-pin `testdata/extract/**` +
 `testdata/detectors/**`) so formatter damage fails loudly in
@@ -246,7 +246,7 @@ open.
 ~~session; verify the debt count is actually zero now and strike the row.~~
 29. ~~TODO_LIST #123 (errcheck decision) — the decision is now documented in~~ done — errcheck decision documented (docs/errcheck-policy.md exists; CHANGELOG purge bullet DONE 2026-11-08); TODO row #123 no longer exists (purged 2026-11-21)
 ~~`docs/errcheck-policy.md`; consider striking the TODO row.~~
-30. ~~TODO_LIST #64 (max_file_size 650 split) — still parked; the pin now has~~ done — split shipped 2026-11-08: 841b40b (extract detection tables into tables.go) + 7ccaa1c (check.go pairing into pairing.go); row #64 struck DONE 2026-11-08 (largest file 622, every file under the 650 budget; fleet-default 350 stays rejected per .buildflow.yml:3)
+30. ~~TODO_LIST #64 (max_file_size 650 split) — still parked; the pin now has~~ done — split shipped 2026-11-08: 841b40b (extract detection tables into tables.go) + c088aa6 (check.go pairing into pairing.go; `7ccaa1c` split the check tests into pairing_test/rules_test); row #64 struck DONE 2026-11-08 (largest file 622, every file under the 650 budget; fleet-default 350 stays rejected per .buildflow.yml:3)
 ~~its rationale in `.buildflow.yml`.~~
 31. Add `.go-structure-linter.yaml` re-evaluation (2027-02-11 expiry) as a **→ routed to TODO_LIST Low impact #166 row**
 dated TODO row so the suppression cannot rot silently.
@@ -257,7 +257,7 @@ dated TODO row so the suppression cannot rot silently.
 as the dropped-report paragraph just added.
 34. ~~Consider hoisting the N+1 infos into the detector's own test fixtures~~ done — detector fixtures pin the io-in-loop shapes (internal/extract/detectors_test.go:253-279: fixed-target ReadFile+Stat want 2, range-bound want 0) and every self-scan site carries a reasoned carve-out (location.go:29, tables.go:104,115) - self-scan deterministic (18 resolved, 0 token today)
 ~~so the tool's self-scan stays stable across refactors.~~
-35. ~~Add a CI or doctor check that AGENTS.md/docs pointers~~ done — scripts/check-docs-pointers.sh exists and is wired into self-gate.sh:103 (CHANGELOG purge bullet DONE 2026-11-15; caught 2 real false positives on day one per the 12-56 report)
+35. ~~Add a CI or doctor check that AGENTS.md/docs pointers~~ done — scripts/check-docs-pointers.sh exists and is wired into self-gate.sh:121 and ci.yml:134 (CHANGELOG purge bullet DONE 2026-11-15; caught 2 real false positives on day one per the 12-56 report)
 ~~(`docs/release-protocol.md`, `docs/check-semantics.md`,~~
 ~~`docs/errcheck-policy.md`) actually exist — the relocation created a~~
 ~~pointer graph that can rot.~~
