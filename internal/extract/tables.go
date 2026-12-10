@@ -329,6 +329,39 @@ var httpBodyCtors = map[string]bool{
 	"http.Get": true, "http.Post": true, "http.PostForm": true, "http.Head": true,
 }
 
+// bareClientCtor is one tabled constructor that hands out an http.Client with
+// no Timeout: what a finding names the origin by, and why its client is bare.
+type bareClientCtor struct {
+	// call is the canonical origin text (package name + constructor), whatever
+	// alias the calling file imports the package under.
+	call string
+	// note completes the finding's evidence: the escape the constructor
+	// leaves open, the hazard, and the fix.
+	note string
+}
+
+// bareClientCtors maps an import path to the constructors that return an
+// http.Client with no Timeout. client-no-timeout flags a call to one exactly
+// like an http.Client{} literal without a Timeout field. Keyed by exact
+// import path, so a same-named constructor in another package is not an
+// origin.
+var bareClientCtors = map[string]map[string]bareClientCtor{
+	"golang.org/x/oauth2": {
+		"NewClient": {
+			call: "oauth2.NewClient",
+			note: "oauth2.NewClient returns an http.Client with no Timeout (unless the context carries oauth2.HTTPClient); a hung server hangs this client forever — set client.Timeout or a per-request context deadline",
+		},
+	},
+}
+
+// clientRequestMethods are the http.Client methods that send a request. The
+// first one called on a client variable is the moment its Timeout must
+// already be set, so client-no-timeout measures the variable's .Timeout
+// assignments against it.
+var clientRequestMethods = map[string]bool{
+	"Do": true, "Get": true, "Head": true, "Post": true, "PostForm": true, "RoundTrip": true,
+}
+
 // ctxVariantPairs maps context-blind calls to their context-aware variant.
 // ctx-dropped fires only when the enclosing function actually takes a
 // context.Context — the pair table names the suggested replacement.

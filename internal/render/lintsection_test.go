@@ -66,3 +66,32 @@ func TestLintSection_DoesNotMutateReport(t *testing.T) {
 		t.Errorf("rendering mutated the report: %d findings remain, want %d", len(rep.Findings), want)
 	}
 }
+
+// TestEsc pins the GFM-table cell escaping directly (the byte golden only
+// witnesses it via one fixture message). esc replaces every raw pipe with
+// `\|` and touches nothing else: no whitespace collapsing, no code-span
+// awareness, and — the known wart pinned by the last case — no honoring of
+// a backslash already in the message, so a pre-existing `\|` comes out
+// doubled (`\\|`). Fixing that changes these wants on purpose, not silently.
+func TestEsc(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"plain message stays byte-identical", "declared site no longer extracted", "declared site no longer extracted"},
+		{"one pipe becomes the escaped form", "os.WriteFile|truncate risk", "os.WriteFile\\|truncate risk"},
+		{"every pipe in one message is escaped", "a|b|c", "a\\|b\\|c"},
+		{"code-span pipe is escaped like any other (no code-span awareness)", "`a|b`", "`a\\|b`"},
+		{"newline and tab pass through untouched (esc only rewrites pipes)", "line one\nline two\tend", "line one\nline two\tend"},
+		{"empty message stays empty", "", ""},
+		{"backslash before a pipe is doubled today (pins the known double-escape)", "a\\|b", "a\\\\|b"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := esc(tc.in); got != tc.want {
+				t.Errorf("esc(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}

@@ -2,7 +2,7 @@ package extract
 
 // Declaration-shaped detector rules and their helpers (the fnDetectors
 // registry half): rules whose subject is the whole function — client
-// literals, stat-then-open pairs, final-path writes — plus the small helpers
+// origins, stat-then-open pairs, final-path writes — plus the small helpers
 // they share. Split from detectors.go for the 650-line file gate.
 
 import (
@@ -13,42 +13,207 @@ import (
 	"strings"
 )
 
-// detectClientNoTimeout flags http.Client composite literals without a
-// Timeout field — declaration-shaped, run once per function.
+// detectClientNoTimeout flags every place a client without a Timeout is
+// created: an http.Client{…} literal with no Timeout field, or a call to a
+// tabled bare-client constructor. The finding sits at that origin. A bound
+// client is exempt only when its variable receives a .Timeout assignment
+// before its first request call in the same function — that request is
+// already bounded. An origin with no variable (returned, passed, stored,
+// called on directly) is handed off as it is and can never be silenced.
+// Declaration-shaped, run once per function; one finding per origin, however
+// many requests go through it.
 func detectClientNoTimeout(e *extractor, fn *ast.FuncDecl, imports map[string]string, id string) []Observation {
+	origins := clientOriginsOf(e, fn.Body, imports)
+	if len(origins) == 0 {
+		return nil
+	}
+	uses := clientUsesOf(fn.Body)
 	var obs []Observation
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
-		lit, ok := n.(*ast.CompositeLit)
-		if !ok {
-			return true
-		}
-		sel, ok := lit.Type.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		x, ok := sel.X.(*ast.Ident)
-		if !ok || imports[x.Name] != "http" || sel.Sel.Name != "Client" {
-			return true
-		}
-		for _, elt := range lit.Elts {
-			if kv, ok := elt.(*ast.KeyValueExpr); ok {
-				if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Timeout" {
-					return true
-				}
-			}
+	for _, o := range origins {
+		if o.binding != "" && timeoutSetBeforeFirstRequest(uses[o.binding], fn.Body.End()) {
+			continue
 		}
 		obs = append(obs, Observation{
 			SiteID:   id,
 			Rule:     RuleClientNoTimeout,
-			Call:     "http.Client{}",
-			Location: e.locOf(lit),
-			Evidence: evidenceOf(&e.fset, lit) + " — no Timeout field; a hung server hangs this client forever",
+			Call:     o.call,
+			Location: e.locOf(o.node),
+			Evidence: o.evidence,
 		})
+	}
+
+	return obs
+}
+
+// clientOrigin is one place a client without a Timeout is created: the node
+// the finding is anchored at, the Call text and evidence it is reported with,
+// and the variable it is bound to ("" when there is none).
+type clientOrigin struct {
+	node     ast.Node
+	call     string
+	evidence string
+	binding  string
+}
+
+// clientOriginsOf collects the origins of a function body in source order,
+// each with the variable it is bound to: the plain identifier on the left of
+// the := / = whose right-hand side holds the origin at the same index
+// (`client := &http.Client{}`, `client := oauth2.NewClient(ctx, src)`). A
+// blank, a field, an index or a multi-value call binds nothing.
+func clientOriginsOf(e *extractor, body *ast.BlockStmt, imports map[string]string) []clientOrigin {
+	bindings := map[ast.Node]string{}
+	var origins []clientOrigin
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.AssignStmt:
+			if len(node.Lhs) != len(node.Rhs) {
+				return true
+			}
+			for i, rhs := range node.Rhs {
+				if addr, ok := rhs.(*ast.UnaryExpr); ok && addr.Op == token.AND {
+					rhs = addr.X
+				}
+				if lhs, ok := node.Lhs[i].(*ast.Ident); ok && lhs.Name != "_" {
+					bindings[rhs] = lhs.Name
+				}
+			}
+		case *ast.CallExpr:
+			if ctor, tabled := tabledBareClientCtor(e, node); tabled {
+				origins = append(origins, clientOrigin{
+					node:     node,
+					call:     ctor.call,
+					evidence: evidenceOf(&e.fset, node) + " — " + ctor.note,
+					binding:  bindings[node],
+				})
+			}
+		case *ast.CompositeLit:
+			if isBareClientLiteral(imports, node) {
+				origins = append(origins, clientOrigin{
+					node:     node,
+					call:     "http.Client{}",
+					evidence: evidenceOf(&e.fset, node) + " — no Timeout field; a hung server hangs this client forever",
+					binding:  bindings[node],
+				})
+			}
+		}
 
 		return true
 	})
 
-	return obs
+	return origins
+}
+
+// isBareClientLiteral reports whether lit is an http.Client composite
+// literal — through any alias that resolves to net/http — whose elements
+// carry no Timeout field.
+func isBareClientLiteral(imports map[string]string, lit *ast.CompositeLit) bool {
+	sel, ok := lit.Type.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Client" {
+		return false
+	}
+	x, ok := sel.X.(*ast.Ident)
+	if !ok || imports[x.Name] != "http" {
+		return false
+	}
+	for _, elt := range lit.Elts {
+		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Timeout" {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// tabledBareClientCtor matches `alias.Name(…)` against bareClientCtors. The
+// alias is resolved to its import path through the parsed file's import list:
+// pkgOf does not know these packages, and the alias need not be the package's
+// own name.
+func tabledBareClientCtor(e *extractor, call *ast.CallExpr) (bareClientCtor, bool) {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return bareClientCtor{}, false
+	}
+	x, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return bareClientCtor{}, false
+	}
+	for _, imp := range e.currentImports {
+		if imp.local != x.Name {
+			continue
+		}
+		if ctor, tabled := bareClientCtors[imp.path][sel.Sel.Name]; tabled {
+			return ctor, true
+		}
+	}
+
+	return bareClientCtor{}, false
+}
+
+// clientUses is what one function does to one client variable, by source
+// position: where it first sends a request through the variable, and where it
+// assigns the variable's Timeout field.
+type clientUses struct {
+	firstRequest token.Pos   // token.NoPos when no request call touches the variable
+	timeouts     []token.Pos // every `v.Timeout = …` assignment, in source order
+}
+
+// timeoutSetBeforeFirstRequest reports whether the variable is given a
+// Timeout before its first request call: a .Timeout assignment positioned
+// before that call. A function that sends no request at all has its first
+// one beyond fnEnd, so every assignment precedes it.
+func timeoutSetBeforeFirstRequest(u clientUses, fnEnd token.Pos) bool {
+	firstRequest := fnEnd
+	if u.firstRequest != token.NoPos {
+		firstRequest = u.firstRequest
+	}
+	for _, at := range u.timeouts {
+		if at < firstRequest {
+			return true
+		}
+	}
+
+	return false
+}
+
+// clientUsesOf collects, per variable name, the request calls sent through
+// it and the assignments to its Timeout field. Names are tracked, not
+// variables: shadowing is invisible without type facts.
+func clientUsesOf(body *ast.BlockStmt) map[string]clientUses {
+	uses := map[string]clientUses{}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.AssignStmt:
+			for _, lhs := range node.Lhs {
+				sel, ok := lhs.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Timeout" {
+					continue
+				}
+				if v, ok := sel.X.(*ast.Ident); ok {
+					u := uses[v.Name]
+					u.timeouts = append(u.timeouts, node.Pos())
+					uses[v.Name] = u
+				}
+			}
+		case *ast.CallExpr:
+			sel, ok := node.Fun.(*ast.SelectorExpr)
+			if !ok || !clientRequestMethods[sel.Sel.Name] {
+				return true
+			}
+			if v, ok := sel.X.(*ast.Ident); ok {
+				u := uses[v.Name]
+				if u.firstRequest == token.NoPos || node.Pos() < u.firstRequest {
+					u.firstRequest = node.Pos()
+				}
+				uses[v.Name] = u
+			}
+		}
+
+		return true
+	})
+
+	return uses
 }
 
 // statOpeners pairs a preceding stat with the calls stat-then-open guards:
