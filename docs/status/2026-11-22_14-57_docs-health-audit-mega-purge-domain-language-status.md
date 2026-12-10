@@ -59,16 +59,16 @@
 
 (ordered by this session's priority; commitments live in TODO_LIST rows — items below cite them. Verified commands named per claim.)
 
-1. Cut the release train **#173**: v0.5.2 from `[Unreleased]` (now: 9 Added / 3 Changed / 5 Fixed + the 165-bullet purge entry — see §e6 grouping decision first).
-2. Owner unblock chain **#40** (Forgejo token) — packets ready (`docs/planning/2026-11-21_forgejo-fleet-unblock-packets.md`); one sitting unlocks #41/#42/#155/#174.
-3. Push both remotes after the battery green (origin 1 / github 5 ahead as of 14:57 — `git rev-list --count origin/master..HEAD github/master..HEAD`).
-4. Re-score docs health post-fix (baseline 7.25/5.35, this report §b1) — one `docs-gates run` + recount.
-5. Decide CHANGELOG purge-bullet grouping for the release note (§e6) — fold into the #173 cut.
-6. Schema-v1.3 session **#135 + #136** — spike ready (`docs/planning/2026-11-15_schema-v13-spike.md`).
-7. File upstream **#50** (Capslock phantom-NETWORK; repro packet ready, owner publish order) — then **#133** (go-finding propertyBag; draft ready).
+1. ~~Cut the release train **#173**: v0.5.2 from `[Unreleased]` (now: 9 Added / 3 Changed / 5 Fixed + the 165-bullet purge entry — see §e6 grouping decision first).~~ done — row #173 struck DONE 2026-11-22 — cut as v0.6.0 (tag `v0.6.0` at commit `86e2ebe`, CHANGELOG [0.6.0] - 2026-11-22, pushed both remotes, CI green, GitHub Release live); the train continued the same day to tag `v0.7.0`
+2. Owner unblock chain **#40** (Forgejo token) — packets ready (`docs/planning/2026-11-21_forgejo-fleet-unblock-packets.md`); one sitting unlocks #41/#42/#155/#174. **→ routed to TODO_LIST Low impact #40 row (Forgejo token still owner-BLOCKED as of 2026-12-10; packet §1-3 ready and unlocks #41/#42/#155/#174)**
+3. Push both remotes after the battery green (origin 1 / github 5 ahead as of 14:57 — `git rev-list --count origin/master..HEAD github/master..HEAD`). **→ routed to TODO_LIST High impact #186 row (push rides the CI-green restore; owner-gated — git rev-list --count 2026-12-10: origin 8 / github 37 ahead)**
+4. Re-score docs health post-fix (baseline 7.25/5.35, this report §b1) — one `docs-gates run` + recount. **→ routed to TODO_LIST Cross-repo #185 row (the post-fix re-score vs the 7.25/5.35 baseline is tracked there, open)**
+5. ~~Decide CHANGELOG purge-bullet grouping for the release note (§e6) — fold into the #173 cut.~~ done — row #173's struck verdict decided it — the purge bullets shipped as-is under the [0.6.0] Changed section (the bullets are the done-record; curated notes moved to the GitHub Release draft, `docs/drafts/v0.6.0-release-notes.md`); rg -c 'TODO_LIST purge' CHANGELOG.md = 159, all under [0.6.0]
+6. Schema-v1.3 session **#135 + #136** — spike ready (`docs/planning/2026-11-15_schema-v13-spike.md`). **→ routed to TODO_LIST Medium impact #135 row (ownership v1.3 implementation, same schema-v1.3 train as #136 — both rows still open; the train's vocabulary and rules landed in-tree but unreleased, riding row #187)**
+7. File upstream **#50** (Capslock phantom-NETWORK; repro packet ready, owner publish order) — then **#133** (go-finding propertyBag; draft ready). **→ routed to TODO_LIST Low impact #50 row (Capslock filing still owner-gated; the #133 half shipped — go-finding#53 filed and closed 2026-11-23, v1.16.0 consumed in v0.7.0 per the [0.7.0] CHANGELOG entry and struck row #192)**
 8. ~~docs-gates upstream batch **#178**: §f heading-shape warning + the purge semantic guard from §d1/§e1.~~ done — docs-gates#9 and docs-gates#10 filed 2026-11-22 (TODO #178 struck, report 2026-11-22_20-31 section a5)
-9. SKILLS repo **#179**: audit-all matcher facts into the docs-health skill.
-10. BuildFlow **#180**: daemon-commit intent confirm + vendorHash AGENTS courtesy line.
+9. ~~SKILLS repo **#179**: audit-all matcher facts into the docs-health skill.~~ done — row #179 struck DONE 2026-11-22 — matcher-facts block added to the SKILLS repo's docs-health SKILL.md (MinTokenLen=4, matchQuorum=2, DefaultGenericDF=8 at SKILL.md lines 144-148, re-verified 2026-12-10)
+10. BuildFlow **#180**: daemon-commit intent confirm + vendorHash AGENTS courtesy line. **→ routed to TODO_LIST Cross-repo #180 row (vendorHash courtesy half landed 2026-11-22 in BuildFlow's AGENTS.md; the daemon-commit intent confirm stays owner-gated)**
 11. `scripts/fp-sample.sh` **#175** (§7 N≥30 sampler feeding #172's policy).
 12. Fleetscan hygiene **#176** (discordsync/DiscordSync double-listing verify) + **#177** (template-readme err-dropped cluster triage).
 13. Renovate App activation **#174** (owner console; config landed).
