@@ -69,16 +69,16 @@
 8. ~~docs-gates upstream batch **#178**: §f heading-shape warning + the purge semantic guard from §d1/§e1.~~ done — docs-gates#9 and docs-gates#10 filed 2026-11-22 (TODO #178 struck, report 2026-11-22_20-31 section a5)
 9. ~~SKILLS repo **#179**: audit-all matcher facts into the docs-health skill.~~ done — row #179 struck DONE 2026-11-22 — matcher-facts block added to the SKILLS repo's docs-health SKILL.md (MinTokenLen=4, matchQuorum=2, DefaultGenericDF=8 at SKILL.md lines 144-148, re-verified 2026-12-10)
 10. BuildFlow **#180**: daemon-commit intent confirm + vendorHash AGENTS courtesy line. **→ routed to TODO_LIST Cross-repo #180 row (vendorHash courtesy half landed 2026-11-22 in BuildFlow's AGENTS.md; the daemon-commit intent confirm stays owner-gated)**
-11. `scripts/fp-sample.sh` **#175** (§7 N≥30 sampler feeding #172's policy).
-12. Fleetscan hygiene **#176** (discordsync/DiscordSync double-listing verify) + **#177** (template-readme err-dropped cluster triage).
-13. Renovate App activation **#174** (owner console; config landed).
-14. CI artifact value decision **#184** (lint SARIF consumer-or-drop + capslock.json fate).
-15. `scripts/320px-probe.sh` **#181** (probe harness out of /tmp).
-16. docs-gates tripwire severity owner call **#182** (WARN vs FAIL).
-17. Phantom class-A minimization **#183** (json/v2 streaming shape).
-18. Forgejo CI port **#155** (after #40; io-surface ci.yml is the template).
-19. InboxClean re-confirm **#142** (post-billing) + billing blast-radius **#148** (post-#155 cutover).
-20. Dated suppression calendar **#166** (2027-02-11) and stale-artifact intent **#167**.
+11. ~~`scripts/fp-sample.sh` **#175** (§7 N≥30 sampler feeding #172's policy).~~ done — row #175 struck DONE 2026-11-22 — `scripts/fp-sample.sh` shipped (exists today) and the first §7 sample ran: write-non-atomic N=30 → 90% FP; worksheet `docs/evidence/fp-sample-write-non-atomic-2026-11-22.json`, recipe in `docs/evidence/README.md`
+12. ~~Fleetscan hygiene **#176** (discordsync/DiscordSync double-listing verify) + **#177** (template-readme err-dropped cluster triage).~~ done — rows #176 and #177 both struck DONE 2026-11-22 — the double-listing verdict (two real checkouts on disk 2026-11-15, the lowercase one since removed) and the template-readme triage (carve-out class, not bugs) recorded in `docs/evidence/README.md` (fleetscan-2026-11-15 and template-readme sections)
+13. Renovate App activation **#174** (owner console; config landed). **→ routed to TODO_LIST Low impact #174 row (renovate.json landed and executable; the App activation is owner-gated, row BLOCKED)**
+14. ~~CI artifact value decision **#184** (lint SARIF consumer-or-drop + capslock.json fate).~~ done — row #184 struck (owner decision 2026-12-06, pareto-plan decision batch) — keep both upload-only artifacts; the ROADMAP Theme 5 artifact-only policy stands
+15. ~~`scripts/320px-probe.sh` **#181** (probe harness out of /tmp).~~ done — row #181 struck DONE 2026-11-22 — `scripts/320px-probe.sh` committed and re-verified the recorded evidence (document scrollWidth 305 <= 320 on `docs/review/libs/index.html`); file exists today
+16. ~~docs-gates tripwire severity owner call **#182** (WARN vs FAIL).~~ done — row #182 struck (owner decision 2026-12-06) — the tripwire stays advisory WARN, the documented default; no self-gate edit needed
+17. ~~Phantom class-A minimization **#183** (json/v2 streaming shape).~~ done — row #183 struck DONE 2026-11-22 — class A minimized to a ~10-line templ repro (3 phantom NETWORK edges, no net/http in the analyzed universe); the packet CLASS-A-MINIMIZED section updated, so the #50 filing can cite both families
+18. Forgejo CI port **#155** (after #40; io-surface ci.yml is the template). **→ routed to TODO_LIST Medium impact #155 row (io-surface ci.yml is the port template; still BLOCKED by the missing #40 Forgejo token)**
+19. InboxClean re-confirm **#142** (post-billing) + billing blast-radius **#148** (post-#155 cutover). **→ routed to TODO_LIST Medium impact #142 row (InboxClean re-confirm still blocked — GitHub billing for the carrier job, the #155 token for the Forgejo leg; the #148 billing-blast-radius half was superseded by the #155 Forgejo pivot per row #155's own evidence)**
+20. Dated suppression calendar **#166** (2027-02-11) and stale-artifact intent **#167**. **→ routed to TODO_LIST Low impact #166 row (the dated 2027-02-11 suppression re-evaluation; the stale-artifact intent half is row #167, same section)**
 21. Provider DAG e2e **#170** (quiet BuildFlow window).
 22. Promotion routing discipline **#172** (no conversation before the §7 re-sample).
 23. Cadence sweep on **2026-12-02**: the 12-58/14-39 reports cross the 21-day line — annotate + archive ritual.
