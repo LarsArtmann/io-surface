@@ -68,11 +68,13 @@ func TestLintSection_DoesNotMutateReport(t *testing.T) {
 }
 
 // TestEsc pins the GFM-table cell escaping directly (the byte golden only
-// witnesses it via one fixture message). esc replaces every raw pipe with
-// `\|` and touches nothing else: no whitespace collapsing, no code-span
-// awareness, and — the known wart pinned by the last case — no honoring of
-// a backslash already in the message, so a pre-existing `\|` comes out
-// doubled (`\\|`). Fixing that changes these wants on purpose, not silently.
+// witnesses it via one fixture message). esc escapes every bare pipe with a
+// single backslash and touches nothing else: no whitespace collapsing, no
+// code-span awareness, and — the contract the last two cases pin — an
+// already-escaped pipe keeps its single backslash (a blanket rewrite used to
+// double it into `\\|`, which renders as a literal backslash), while an
+// escaped backslash followed by a raw pipe keeps the pair and still gets its
+// pipe escaped.
 func TestEsc(t *testing.T) {
 	tests := []struct {
 		name string
