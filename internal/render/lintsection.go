@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/larsartmann/io-surface/internal/check"
@@ -51,8 +52,25 @@ func LintSection(rep *check.Report) string {
 	return b.String()
 }
 
+// gfmCell matches either an existing backslash escape pair (`\` + any one
+// character) or a bare pipe. Matching the pairs first is what makes
+// "already escaped" knowable without lookbehind — RE2 has none, and the
+// usual `(^|[^\\])` stand-in would silently swallow every second pipe of a
+// run like "a || b" (Go's own `||` shows up in real messages): the pair
+// consumes the backslash, so the pipe it protects is never seen bare.
+var gfmCell = regexp.MustCompile(`\\.|[|]`)
+
 // esc keeps cell content from breaking the GFM table: a raw pipe would start
 // a new column, so it is escaped the way a formatter would round-trip it.
+// A pipe that is already escaped (`\|`) must stay escaped exactly once — a
+// blanket rewrite turned it into `\\|`, which renders as a literal
+// backslash — so only bare pipes are rewritten.
 func esc(s string) string {
-	return strings.ReplaceAll(s, "|", "\\|")
+	return gfmCell.ReplaceAllStringFunc(s, func(match string) string {
+		if match == "|" {
+			return `\|`
+		}
+
+		return match // an existing escape pair (`\x`) passes through untouched
+	})
 }
