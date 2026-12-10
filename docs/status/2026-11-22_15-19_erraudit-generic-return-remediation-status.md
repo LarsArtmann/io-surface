@@ -69,7 +69,7 @@
 7. **Record the erraudit binary version** (`ee8a415`) in the policy doc — the skill and older reports cite `61a744c`/`d19cca1e`; verdict wording changed between binaries and future sessions should know which binary produced which message shape.
 8. **Scope discipline worked and should stay**: the erraudit message template suggested errorfamily adoption and a retype to concrete error types — both rejected on repo-architecture evidence (four-direct-deps invariant, typed-nil landmine), not on effort. Same discipline left render/table.go's three `writestring` warnings untouched (file not touched this session, per the LSP file-ownership rule — they are §f.5).
 
-## §f THINGS WE SHOULD GET DONE NEXT (40, brainstorm-grade — most are ROADMAP fuel, not commitments; HARVEST must route with extra rigor)
+## f) THINGS WE SHOULD GET DONE NEXT (40, brainstorm-grade — most are ROADMAP fuel, not commitments; HARVEST must route with extra rigor)
 
 1. Add the CHANGELOG `[Unreleased]` entry: changed error-message prefixes (baseline add usage, render marker errors, absorb capability type) + internal `capability.Families` removal note. _(Closes §d.5 — highest priority.)_
 2. Decide the erraudit CI posture (§g.1) and, if advisory: add `erraudit lint ./... --max --disable generic_return` as a non-gating self-gate stage so the strict audit is exercised regularly.
