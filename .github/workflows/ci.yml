@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# One run per ref at a time: a newer push supersedes the older run, so
+# cancel it instead of queueing a runner for a commit nobody will ship.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -45,6 +51,17 @@ jobs:
       # is the snapshot, so this fails the moment the tool adds undocumented I/O.
       - name: Self-check
         run: go run ./cmd/io-surface check --root .
+
+      # Schema copies match: internal/scaffold/schema.cue is the source of
+      # truth (embedded into the binary); docs/architecture/io-surface/
+      # schema.cue is the deployed copy in this repo's own manifest,
+      # hand-maintained. A drifted deployed copy means this repo's manifest
+      # validates against a different contract than the tool ships — today
+      # nothing fails because the copies happen to match, and nothing would
+      # notice when they stop matching. cmp without -s keeps the diagnostic
+      # short but names which file ends first when sizes differ.
+      - name: Schema copies match
+        run: cmp internal/scaffold/schema.cue docs/architecture/io-surface/schema.cue
 
       # Facts freshness: a committed manifest that no longer matches the tree
       # means someone shipped code without regenerating facts.cue. Safe since
