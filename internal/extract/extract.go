@@ -452,7 +452,7 @@ func embedVarName(file *ast.File, pos token.Pos) string {
 func (e *extractor) sortedSites() []*Site {
 	out := make([]*Site, 0, len(e.sites))
 	for _, s := range e.sites {
-		sort.Strings(s.Locations)
+		sort.Slice(s.Locations, func(i, j int) bool { return lessLocation(s.Locations[i], s.Locations[j]) })
 		sort.Strings(s.Calls)
 		sort.Strings(s.Families)
 		out = append(out, s)
@@ -460,4 +460,34 @@ func (e *extractor) sortedSites() []*Site {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 
 	return out
+}
+
+// lessLocation reports whether location a sorts before b: by path (byte
+// order), then by line NUMBER. A location is a "<path>:<line>" string, and a
+// plain string sort orders the lines lexically — ":100" before ":99", ":12"
+// before ":3" — so a site's list only looked ascending while every line had
+// the same digit count; once a file passes line 99, the lexical sort hides
+// the real order of the calls in it. When the text after the last colon is
+// not a decimal integer on either side (a site assembled by hand — the
+// extractor only emits decimal lines), both locations compare as plain
+// strings, so every pair still has a definite order.
+func lessLocation(a, b string) bool {
+	aPath, aLine := a, ""
+	if i := strings.LastIndex(a, ":"); i >= 0 {
+		aPath, aLine = a[:i], a[i+1:]
+	}
+	bPath, bLine := b, ""
+	if i := strings.LastIndex(b, ":"); i >= 0 {
+		bPath, bLine = b[:i], b[i+1:]
+	}
+	aNum, errA := strconv.Atoi(aLine)
+	bNum, errB := strconv.Atoi(bLine)
+	if errA != nil || errB != nil {
+		return a < b
+	}
+	if aPath != bPath {
+		return aPath < bPath
+	}
+
+	return aNum < bNum
 }
