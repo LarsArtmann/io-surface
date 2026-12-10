@@ -206,14 +206,14 @@ uncommitted io-surface edits (3 files at write time).
 
 **Session-born (this report's §c/§d, highest impact first):**
 
-1. io-surface living-docs VERIFY + polish pass (README, FEATURES, ROADMAP,
+1. ~~io-surface living-docs VERIFY + polish pass (README, FEATURES, ROADMAP,~~ done — P01 living-docs VERIFY landed 2026-11-15: 16 drift claims fixed across README/FEATURES/ROADMAP/AGENTS at commit `7d9e97d` (report 2026-11-15_12-56 §a1); the pass continued as the 2026-12-06 SUPERB pareto plan (docs/planning/2026-12-06_13-23_*.html exists) — the current docs-sync tail lives in open TODO rows 186/187
    AGENTS, CHANGELOG, TODO_LIST content vs code — the SUPERB bar applied
    HERE). _(Effort: M)_
-2. TODO #157: renovate/dependabot or CI pin-bump check for the
+2. ~~TODO #157: renovate/dependabot or CI pin-bump check for the~~ done — shipped 2026-11-15: commit `f500fcb` moved the docs-gates pin 2278406afdfd→v0.3.1 and added renovate.json with a custom regex manager matching `docs-gates@…` (config-validated, regex-verified against ci.yml; CHANGELOG.md:244 purge bullet "Set up renovate/dependabot … DONE 2026-11-15"; report 2026-11-15_12-56 §a5); Renovate App activation stays owner-gated in open TODO row 174
    `ci.yml:111` docs-gates pin. _(Effort: 30min)_
-3. Check whether a newer docs-gates commit/tag exists for that pin while
+3. ~~Check whether a newer docs-gates commit/tag exists for that pin while~~ done — the check ran with the bump: the battery was executed with the exact CI invocation before the pin moved to the then-newest docs-gates release v0.3.1 (report 2026-11-15_12-56 §a5; ci.yml:131 carries it today); the next-newer binary bfdefba was characterized 2026-12-06 — 71 re-flags, reconcile-before-bump is open TODO row 195, so v0.3.1 stands
    doing #2. _(Effort: 10min)_
-4. Decide `audit_max` gate philosophy now that it is strict 0 in
+4. ~~Decide `audit_max` gate philosophy now that it is strict 0 in~~ done — decided: hard-zero stands (never raise, ratchet down on honest verdicts) and crush-config's .docs-gates.json was retired 2026-11-15 as decorative — every value restated fleet defaults (crush-config AGENTS.md "crush-config Repo Conventions"; their 2026-11-15_10-13 report item 5 struck done; the file today is `{"agents_enforce": true}` with no audit_max key)
    crush-config: keep hard-zero, or allow a small shock-absorber (see §g2).
    _(Effort: 5min, owner call)_
 5. Add the two codified lessons to AGENTS.md: zero-match-glob ask rule;
@@ -221,14 +221,14 @@ uncommitted io-surface edits (3 files at write time).
    if wanted). _(Effort: XS)_
 6. Spot-check ritual, first installment: verdict 5 random "matched" §f
    items in each repo's live reports. _(Effort: 30min)_
-7. Rebuild `result` in io-surface to clear the vulnix stale-target warning
+7. ~~Rebuild `result` in io-surface to clear the vulnix stale-target warning~~ done — rebuilt 2026-11-15: the stale result pointed at an old treefmt-check derivation, `nix build .# -o result` exit 0 (daemon commit `0716ce6`; report 2026-11-15_12-56 §a10); `ls -la result` today → io-surface-0716ce6 store path; the policy bullet is live at AGENTS.md:203-205
    (14-39 §f16; `result` symlink observed in repo root this session).
    _(Effort: XS)_
-8. CONTRIBUTING.md golangci-lint staleness (14-39 §f20; re-sighted when
+8. ~~CONTRIBUTING.md golangci-lint staleness (14-39 §f20; re-sighted when~~ done — CONTRIBUTING.md:32-33 now states "No golangci-lint and no .golangci.yml exist here by design" (verified today; CHANGELOG purge bullet DONE 2026-11-15; 14-39 §f20 struck done on the same evidence)
    reading docs this session). _(Effort: S)_
-9. crush-config: execute the reset.css usage-comment reword row (routed
+9. ~~crush-config: execute the reset.css usage-comment reword row (routed~~ done — crush-config: the reword landed at their commit `98c8f94` (their 2026-11-14_03-10 report item 29 struck done at `98c8f94`; `rg tailwindcss ~/projects/crush-config/tech-stacks/reset.css` → 0 hits today)
    this session). _(Effort: XS)_
-10. crush-config: execute the 2026-09-24_18-49 uniform-strike annotate row
+10. ~~crush-config: execute the 2026-09-24_18-49 uniform-strike annotate row~~ done — crush-config: the 2026-09-24_18-49 report was brought to uniform strikes and archived 2026-11-27 (their commits `d5dbe79`, `ec03776`, `a75a0d5`; the writer's gates today: check-rows complete, bare-rows clean on the archived file); the minted row was retired from their TODO_LIST at `ddfe7c3`
     (re-scoped this session). _(Effort: M)_
 11. io-surface AGENTS.md slim to ≤220 (existing row #152; the buildflow
     preflight re-flags it every run — re-sighted this session).
