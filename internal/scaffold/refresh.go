@@ -144,13 +144,12 @@ func (r *refresher) replace(n ast.Node, text string) {
 //   - a closing brace on the line of the last element: behind a comma and a
 //     newline, because CUE needs one between two elements on one line.
 func (r *refresher) insertInto(rbrace token.Pos, text string) {
-	if op := r.appendOp(rbrace); op != nil {
-		op.text.WriteString(text)
-
-		return
+	op := r.appendOp(rbrace)
+	if op == nil {
+		r.appends = append(r.appends, &appendOp{rbrace: rbrace})
+		op = r.appends[len(r.appends)-1]
 	}
-	r.appends = append(r.appends, &appendOp{rbrace: rbrace})
-	r.appends[len(r.appends)-1].text.WriteString(text)
+	op.text.WriteString(text)
 }
 
 // appendOp returns the text already queued for the struct closing at
@@ -174,9 +173,9 @@ func (a *appendOp) splice(src []byte) splice {
 		line--
 	}
 	sep := ""
-	if before := byte('\n'); line > 0 {
-		if before = src[line-1]; !isNewline(before) && !strings.ContainsRune("{[,", rune(before)) {
-			sep = ",\n"
+	if line > 0 {
+		if before := src[line-1]; !isNewline(before) && !strings.ContainsRune("{[,", rune(before)) {
+			sep = ",\n" // the closing brace shares the line of the last element
 		}
 	}
 
