@@ -194,7 +194,7 @@ TODO_LIST._
 5. Audit other fleet repos (gogenfilter, InboxClean, …) for the same
    testdata-in-treefmt exposure; port the `testdata/**` excludes where
    needed.
-6. Consider a fleet-wide `.go-structure-linter.yaml` convention for recorded
+6. Consider a fleet-wide `.go-structure-linter.yaml` convention for recorded **→ routed to TODO_LIST Low impact #166 row**
    decision suppressions (gogenfilter likely wants the same golangci-config
    suppression).
 7. go-standard module: expose a treefmt-excludes option (or document the
@@ -206,72 +206,72 @@ TODO_LIST._
 **io-surface repo (near-term, actionable):**
 9. Suppress/record the samber/lo decline for go-auto-upgrade so 24 warnings
 stop re-reporting every run (owner decision on mechanism).
-10. Fix the 5 N+1-shape self-findings (hoist `os.Stat`/`os.ReadFile` out of
-loops) — then `init --force` + INVENTORY regen.
+10. ~~Fix the 5 N+1-shape self-findings (hoist `os.Stat`/`os.ReadFile` out of~~ done — lint self-scan today reports none of the 5 sites (only new scaffold.go:112/146 infos from the manifest-first refresh): location.go:29 + tables.go:104,115 carry reasoned io-surface:ignore carve-outs (074367b 2026-11-08), scaffold.Write loop-Stat left the loop in the manifest-first refresh; facts.cue/INVENTORY freshness re-verified in later sessions (15-19 report: diff = audit stamp only)
+~~loops) — then `init --force` + INVENTORY regen.~~
 11. Add a fixture byte-stability test (hash-pin `testdata/extract/**` +
 `testdata/detectors/**`) so formatter damage fails loudly in
 `go test`.
-12. Itemize + route the art-dupl 13 findings (likely intentional
-table-driven similarity — document carve-outs or dedupe).
-13. Itemize + route the branching-flow 22 findings (BaselineEntry naming,
-18-field Observation struct, 7-bool checkFlags — real data-model
-candidates).
+12. ~~Itemize + route the art-dupl 13 findings (likely intentional~~ **NOT-DO — moot: go-structure-linter . run 2026-12-09 reports 3 issues (1 orange/1 yellow/1 green), zero art-dupl - the v0.6.0/v0.7.0/v1.3 refactors dissolved the 13-finding cluster; nothing left to itemize.**
+~~table-driven similarity — document carve-outs or dedupe).~~
+13. ~~Itemize + route the branching-flow 22 findings (BaselineEntry naming,~~ **NOT-DO — moot: same 2026-12-09 run reports zero branching-flow findings - the BaselineEntry/Observation clusters dissolved in the v0.6.0/v0.7.0/v1.3 refactors.**
+~~18-field Observation struct, 7-bool checkFlags — real data-model~~
+~~candidates).~~
 14. Localize dprint plugins (`nix build .#dprint-plugins` +
 `BUILDFLOW_DPRINT_PLUGINS=<store>/share/dprint-plugins`) to kill the
 remote-plugin warning and cold-run hang risk.
 15. Run `nix flake check --all-systems` and record the aarch64-linux
 verdict (or pin the exclusion with rationale).
-16. Rebuild `result` (`nix build .# -o result`) to clear the vulnix
-"stale target" warning.
-17. Resolve the push question (see §g-Q1) — 14 local daemon commits, CI runs
-on GitHub only after push.
+16. ~~Rebuild `result` (`nix build .# -o result`) to clear the vulnix~~ done — TODO row #164 struck DONE 2026-11-15 citing this item: stale result pointed at an old treefmt-check derivation, rebuilt via nix build .# -o result (exit 0); policy now a Conventions bullet (AGENTS.md:203-206) + CHANGELOG purge bullet
+~~"stale target" warning.~~
+17. ~~Resolve the push question (see §g-Q1) — 14 local daemon commits, CI runs~~ done — resolved into the standing dual-push convention (AGENTS.md:46-50: origin Forgejo + github mirror, every publish pushes BOTH remotes, daemon never pushes); the 2026-11-11 daemon commits verified ancestors of pushed master (git merge-base --is-ancestor origin/master); Forgejo push mirror stays blocked (#40/#41)
+~~on GitHub only after push.~~
 18. ~~docs-health HARVEST: route this report's §f items into~~ done (docs-health pass 2026-11-15)
 ~~TODO_LIST/ROADMAP (the skill mandates it once the session continues).~~
-19. Give the 16 archived reports per-report tailored Live-remainder banners
-(docs-health ANNOTATE rigor).
-20. Update CONTRIBUTING.md — it advertises golangci-lint, which is
-deliberately absent (stale doc, contradicts the decision record).
+19. ~~Give the 16 archived reports per-report tailored Live-remainder banners~~ done — banners tailored in the 2026-11-15 archived-report banner pass (commit 2bcf516); banner census today shows 6 distinct texts across the archived corpus, no longer uniform
+~~(docs-health ANNOTATE rigor).~~
+20. ~~Update CONTRIBUTING.md — it advertises golangci-lint, which is~~ done — CONTRIBUTING.md:32-33 now states no golangci-lint and no .golangci.yml exist here by design; CHANGELOG purge bullet DONE 2026-11-15
+~~deliberately absent (stale doc, contradicts the decision record).~~
 21. Verify archived-report item 31 (schema.cue deployed-copy drift guard in
 CI) is actually still open and file it if so.
-22. Verify item 26 (SARIF enforcement property) shipped state — the strike
-text says shipped; confirm the SARIF payload carries it.
+22. ~~Verify item 26 (SARIF enforcement property) shipped state — the strike~~ done — verified live today: lint --format sarif run propertyBag carries go-finding/meta/enforcement: lint (emit.go:75 SetRunProperty); shipped result-level in M3 2026-11-08, upgraded to the run propertyBag with go-finding v1.16.0 in v0.7.0
+~~text says shipped; confirm the SARIF payload carries it.~~
 23. ~~Item 27 (provider DAG e2e through BuildFlow itself) — still open.~~ **NOT-DO — DUPLICATE — item 27 of this same section is the tracked work; TODO row #170 owns it (minted 2026-11-15).**
 24. Item 28 (`version --json` commit/date stamping in CI release flow) —
 still open; v0.2.0-era released binaries affected.
 25. Item 32 (CI concurrency group to cancel superseded runs) — still open.
 26. Item 33 (cache the capslock install in the capabilities job) — still
 open.
-27. Item 34 (renovate/dependabot for `go run pkg@pin` lines) — still open.
-28. Item 35 (whole-repo dprint debt) — `buildflow format` passed this
-session; verify the debt count is actually zero now and strike the row.
-29. TODO_LIST #123 (errcheck decision) — the decision is now documented in
-`docs/errcheck-policy.md`; consider striking the TODO row.
-30. TODO_LIST #64 (max_file_size 650 split) — still parked; the pin now has
-its rationale in `.buildflow.yml`.
-31. Add `.go-structure-linter.yaml` re-evaluation (2027-02-11 expiry) as a
+27. ~~Item 34 (renovate/dependabot for `go run pkg@pin` lines) — still open.~~ done — renovate.json committed with the custom regex manager for the go run pkg@pin lines (CHANGELOG purge bullet DONE 2026-11-15; file verified); activating the Renovate app stays owner-gated in TODO #174
+28. ~~Item 35 (whole-repo dprint debt) — `buildflow format` passed this~~ done — debt verified zero: dprint check exit 0 recorded repeatedly 2026-12-07 (12-07 report section a) and this session buildflow format passed 20 tools (section a14)
+~~session; verify the debt count is actually zero now and strike the row.~~
+29. ~~TODO_LIST #123 (errcheck decision) — the decision is now documented in~~ done — errcheck decision documented (docs/errcheck-policy.md exists; CHANGELOG purge bullet DONE 2026-11-08); TODO row #123 no longer exists (purged 2026-11-21)
+~~`docs/errcheck-policy.md`; consider striking the TODO row.~~
+30. ~~TODO_LIST #64 (max_file_size 650 split) — still parked; the pin now has~~ done — split shipped 2026-11-08: 841b40b (extract detection tables into tables.go) + 7ccaa1c (check.go pairing into pairing.go); row #64 struck DONE 2026-11-08 (largest file 622, every file under the 650 budget; fleet-default 350 stays rejected per .buildflow.yml:3)
+~~its rationale in `.buildflow.yml`.~~
+31. Add `.go-structure-linter.yaml` re-evaluation (2027-02-11 expiry) as a **→ routed to TODO_LIST Low impact #166 row**
 dated TODO row so the suppression cannot rot silently.
-32. Document the go-fix fixture-restore procedure (`git cat-file blob`) next
-to the testing patterns (AGENTS.md has it; check FEATURES/TODO_LIST
-don't need it).
+32. ~~Document the go-fix fixture-restore procedure (`git cat-file blob`) next~~ done — AGENTS.md:117-119 documents it next to the Testing patterns section: testdata/ is formatter-frozen (treefmt excludes testdata/**, root-relative globs only) and a mangled fixture is restored from git blobs
+~~to the testing patterns (AGENTS.md has it; check FEATURES/TODO_LIST~~
+~~don't need it).~~
 33. README: document `absorb --check` drift output format in the same depth
 as the dropped-report paragraph just added.
-34. Consider hoisting the N+1 infos into the detector's own test fixtures
-so the tool's self-scan stays stable across refactors.
-35. Add a CI or doctor check that AGENTS.md/docs pointers
-(`docs/release-protocol.md`, `docs/check-semantics.md`,
-`docs/errcheck-policy.md`) actually exist — the relocation created a
-pointer graph that can rot.
+34. ~~Consider hoisting the N+1 infos into the detector's own test fixtures~~ done — detector fixtures pin the io-in-loop shapes (internal/extract/detectors_test.go:253-279: fixed-target ReadFile+Stat want 2, range-bound want 0) and every self-scan site carries a reasoned carve-out (location.go:29, tables.go:104,115) - self-scan deterministic (18 resolved, 0 token today)
+~~so the tool's self-scan stays stable across refactors.~~
+35. ~~Add a CI or doctor check that AGENTS.md/docs pointers~~ done — scripts/check-docs-pointers.sh exists and is wired into self-gate.sh:103 (CHANGELOG purge bullet DONE 2026-11-15; caught 2 real false positives on day one per the 12-56 report)
+~~(`docs/release-protocol.md`, `docs/check-semantics.md`,~~
+~~`docs/errcheck-policy.md`) actually exist — the relocation created a~~
+~~pointer graph that can rot.~~
 36. Record the "linter counts wc+1" gotcha in the go-structure-linter repo
 docs (fleet-shared knowledge, not just this repo).
 
 **Pilots / adoption:**
-37. dnsblockd schema v1 → v1.2 migration — blocked on owner decision (§g-Q2
+37. dnsblockd schema v1 → v1.2 migration — blocked on owner decision (§g-Q2 **→ routed to TODO_LIST Medium impact #27 row**
 territory).
 38. Verify InboxClean/gogenfilter still pass their own io-surface gates
 after this session's fixture contract change (no tool behavior change,
 but the fixtures are shared vocabulary).
-39. Fleet rescan (`./scripts/fleetscan.sh`) after the N+1 fixes to refresh
-`docs/evidence/` numbers.
+39. ~~Fleet rescan (`./scripts/fleetscan.sh`) after the N+1 fixes to refresh~~ done — docs/evidence/fleetscan-2026-11-15.json exists (rescan 2026-11-15, after the 2026-11-08 carve-outs; row #172 evidence records the 11-15 re-scan volumes); ongoing re-baselines owned by TODO #202
+~~`docs/evidence/` numbers.~~
 
 **Environment / housekeeping:**
 40. vulnix backlog: bump nixpkgs pin when binutils 2.46/2.47, bison 3.8.2,
@@ -281,28 +281,28 @@ toolchain when nixpkgs ships the fix; re-run and record.
 42. `system/io-history-ratchet` warning (29–64 files vs median 3): run one
 `--profile-io` pass to confirm it's the vulnix/govulncheck whole-tree
 scans, not a real memo-layer regression.
-43. Confirm `go.sum` "rewrites" by go-mod-tidy/update are byte-identical
-no-ops; if not, feed the diff back upstream.
-44. Decide whether `result/` should stay gitignored (it is) or become a
-checked artifact pattern for vulnix freshness.
+43. ~~Confirm `go.sum` "rewrites" by go-mod-tidy/update are byte-identical~~ **Superseded — the vendorHash real-vs-noise discriminator (BuildFlow AGENTS.md Stale vendorHash section, TODO #180 courtesy 2026-11-22) settles it operationally: plain nix build .# green = go.sum content unchanged = byte-identical rewrite (mtime noise); a content change is real and hash-worthy.**
+~~no-ops; if not, feed the diff back upstream.~~
+44. ~~Decide whether `result/` should stay gitignored (it is) or become a~~ done — result-dir policy recorded: AGENTS.md:205-206 (result is a gitignored local artifact - never commit it; .gitignore:70); TODO row #164 struck DONE 2026-11-15 citing this item
+~~checked artifact pattern for vulnix freshness.~~
 45. Look at the `formatter-fingerprint-drift` cadence — it warned twice
 today; a post-`nix flake update` hook running `buildflow format` would
 keep it quiet.
 46. Assess whether the preflight `docs/agents-md-size` gate should count
 like the linter (wc+1) — today the preflight said 221 when wc said 220,
 i.e. the two gates disagree by one line at the boundary.
-47. Re-check `docs/status/README.md` inventory rules against the 17→1
-unarchived swing this session caused (cadence thresholds now trivially
-green — fine, but the README may state the old corpus size).
-48. Sweep ROADMAP Q5 (capability vocabulary) for the unmapped-capability
-names this session's README work surfaced — nothing added, but the
-pointer in README should stay in sync if Q5 lands.
-49. Keep `buildflow`/`docs-gates` shims fresh as standing hygiene: the
+47. ~~Re-check `docs/status/README.md` inventory rules against the 17→1~~ done — docs/status/README.md states the rule (the cadence ritual moves the oldest there once more than 15 sit unarchived), not a corpus size; 13 reports unarchived today, under the threshold - trivially green as predicted
+~~unarchived swing this session caused (cadence thresholds now trivially~~
+~~green — fine, but the README may state the old corpus size).~~
+48. ~~Sweep ROADMAP Q5 (capability vocabulary) for the unmapped-capability~~ done — Q5 landed in code (AGENTS.md:110-111: ROADMAP Q5 is implemented in code) and the README pointer is in sync: closed-enum taxonomy freeze (README.md:270-274) + ROADMAP vocabulary-decision reference (README.md:204)
+~~names this session's README work surfaced — nothing added, but the~~
+~~pointer in README should stay in sync if Q5 lands.~~
+49. Keep `buildflow`/`docs-gates` shims fresh as standing hygiene: the **→ routed to TODO_LIST Low impact #143 row**
 shim-refresh dance worked; consider a weekly `buildflow doctor` cron
 note.
-50. Close the loop on this report: docs-health HARVEST (item 18) is the
-mandatory next step — this list must not stay entombed in a timestamped
-file.
+50. ~~Close the loop on this report: docs-health HARVEST (item 18) is the~~ **NOT-DO — DUPLICATE - item 18 above carries the verdict: the docs-health HARVEST pass ran 2026-11-15 (TODO rows #164/#166/#170 cite this report); the remaining archive move is TODO #201.**
+~~mandatory next step — this list must not stay entombed in a timestamped~~
+~~file.~~
 
 ## g) Questions I cannot figure out myself
 
