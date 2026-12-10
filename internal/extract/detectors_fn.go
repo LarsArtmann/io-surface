@@ -15,13 +15,17 @@ import (
 
 // detectClientNoTimeout flags every place a client without a Timeout is
 // created: an http.Client{…} literal with no Timeout field, or a call to a
-// tabled bare-client constructor. The finding sits at that origin. A bound
-// client is exempt only when its variable receives a .Timeout assignment
-// before its first request call in the same function — that request is
-// already bounded. An origin with no variable (returned, passed, stored,
-// called on directly) is handed off as it is and can never be silenced.
-// Declaration-shaped, run once per function; one finding per origin, however
-// many requests go through it.
+// tabled bare-client constructor. The finding sits at that origin. A client
+// bound to a variable (`client := …`, `client = …`, `var client = …`) is
+// exempt only when that variable receives a .Timeout assignment after the
+// origin and before the first request call that follows the origin in the
+// same function: the client is bounded before anything uses it. Whatever
+// precedes the origin — an earlier request call, a Timeout set on the value
+// the variable held before — belongs to an earlier client of the same name
+// and neither silences nor consumes this one. An origin with no variable
+// (returned, passed, stored, called on directly) is handed off as it is and
+// can never be silenced. Declaration-shaped, run once per function; one
+// finding per origin, however many requests go through it.
 func detectClientNoTimeout(e *extractor, fn *ast.FuncDecl, imports map[string]string, id string) []Observation {
 	origins := clientOriginsOf(e, fn.Body, imports)
 	if len(origins) == 0 {
@@ -30,7 +34,7 @@ func detectClientNoTimeout(e *extractor, fn *ast.FuncDecl, imports map[string]st
 	uses := clientUsesOf(fn.Body)
 	var obs []Observation
 	for _, o := range origins {
-		if o.binding != "" && timeoutSetBeforeFirstRequest(uses[o.binding], fn.Body.End()) {
+		if o.binding != "" && uses[o.binding].boundedFrom(o.node.Pos(), fn.Body.End()) {
 			continue
 		}
 		obs = append(obs, Observation{
@@ -56,25 +60,28 @@ type clientOrigin struct {
 }
 
 // clientOriginsOf collects the origins of a function body in source order,
-// each with the variable it is bound to: the plain identifier on the left of
-// the := / = whose right-hand side holds the origin at the same index
-// (`client := &http.Client{}`, `client := oauth2.NewClient(ctx, src)`). A
-// blank, a field, an index or a multi-value call binds nothing.
+// each with the variable it is bound to: the plain identifier that a := / =
+// assigns the origin to at the same index (`client := &http.Client{}`,
+// `client := oauth2.NewClient(ctx, src)`), or the single name of the var
+// declaration that initializes it (`var client = &http.Client{}`). A blank, a
+// field, an index, a multi-value call or a var with several names binds
+// nothing.
 func clientOriginsOf(e *extractor, body *ast.BlockStmt, imports map[string]string) []clientOrigin {
 	bindings := map[ast.Node]string{}
 	var origins []clientOrigin
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch node := n.(type) {
+		case *ast.ValueSpec:
+			if len(node.Names) == 1 && len(node.Values) == 1 && node.Names[0].Name != "_" {
+				bindings[clientValue(node.Values[0])] = node.Names[0].Name
+			}
 		case *ast.AssignStmt:
 			if len(node.Lhs) != len(node.Rhs) {
 				return true
 			}
 			for i, rhs := range node.Rhs {
-				if addr, ok := rhs.(*ast.UnaryExpr); ok && addr.Op == token.AND {
-					rhs = addr.X
-				}
 				if lhs, ok := node.Lhs[i].(*ast.Ident); ok && lhs.Name != "_" {
-					bindings[rhs] = lhs.Name
+					bindings[clientValue(rhs)] = lhs.Name
 				}
 			}
 		case *ast.CallExpr:
@@ -101,6 +108,16 @@ func clientOriginsOf(e *extractor, body *ast.BlockStmt, imports map[string]strin
 	})
 
 	return origins
+}
+
+// clientValue is the expression a variable is bound to, with a leading
+// address-of dropped: `&http.Client{}` and `http.Client{}` are one origin.
+func clientValue(expr ast.Expr) ast.Node {
+	if addr, ok := expr.(*ast.UnaryExpr); ok && addr.Op == token.AND {
+		return addr.X
+	}
+
+	return expr
 }
 
 // isBareClientLiteral reports whether lit is an http.Client composite
@@ -152,24 +169,29 @@ func tabledBareClientCtor(e *extractor, call *ast.CallExpr) (bareClientCtor, boo
 }
 
 // clientUses is what one function does to one client variable, by source
-// position: where it first sends a request through the variable, and where it
+// position: where it sends requests through the variable, and where it
 // assigns the variable's Timeout field.
 type clientUses struct {
-	firstRequest token.Pos   // token.NoPos when no request call touches the variable
-	timeouts     []token.Pos // every `v.Timeout = …` assignment, in source order
+	requests []token.Pos // every request call `v.Get(…)`, by position
+	timeouts []token.Pos // every `v.Timeout = …` assignment, by position
 }
 
-// timeoutSetBeforeFirstRequest reports whether the variable is given a
-// Timeout before its first request call: a .Timeout assignment positioned
-// before that call. A function that sends no request at all has its first
-// one beyond fnEnd, so every assignment precedes it.
-func timeoutSetBeforeFirstRequest(u clientUses, fnEnd token.Pos) bool {
-	firstRequest := fnEnd
-	if u.firstRequest != token.NoPos {
-		firstRequest = u.firstRequest
+// boundedFrom reports whether the client the variable holds from position
+// origin on is given a Timeout before its first request call. Both must
+// follow the origin: a request call or a Timeout assignment positioned before
+// it hit the value the variable held earlier (a re-binding `client = …`),
+// which is a different client. fnEnd stands in for a first request call that
+// never comes, so a Timeout assigned anywhere after the origin bounds a
+// client that is not used in this function.
+func (u clientUses) boundedFrom(origin, fnEnd token.Pos) bool {
+	firstUse := fnEnd
+	for _, at := range u.requests {
+		if origin < at && at < firstUse {
+			firstUse = at
+		}
 	}
 	for _, at := range u.timeouts {
-		if at < firstRequest {
+		if origin < at && at < firstUse {
 			return true
 		}
 	}
@@ -179,7 +201,8 @@ func timeoutSetBeforeFirstRequest(u clientUses, fnEnd token.Pos) bool {
 
 // clientUsesOf collects, per variable name, the request calls sent through
 // it and the assignments to its Timeout field. Names are tracked, not
-// variables: shadowing is invisible without type facts.
+// variables: without type facts, a shadowing declaration that follows the
+// origin is invisible.
 func clientUsesOf(body *ast.BlockStmt) map[string]clientUses {
 	uses := map[string]clientUses{}
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -203,9 +226,7 @@ func clientUsesOf(body *ast.BlockStmt) map[string]clientUses {
 			}
 			if v, ok := sel.X.(*ast.Ident); ok {
 				u := uses[v.Name]
-				if u.firstRequest == token.NoPos || node.Pos() < u.firstRequest {
-					u.firstRequest = node.Pos()
-				}
+				u.requests = append(u.requests, node.Pos())
 				uses[v.Name] = u
 			}
 		}
