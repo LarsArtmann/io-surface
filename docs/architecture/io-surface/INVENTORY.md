@@ -12,12 +12,12 @@ CI fails when this block goes stale (`render --doc … --check`).
 
 | Family           | Sites | Claimed | With rationale |
 | ---------------- | ----: | ------: | -------------: |
-| `file-read`      |     9 |       2 |              2 |
+| `file-read`      |    10 |       2 |              2 |
 | `file-write`     |     5 |       3 |              3 |
 | `embed`          |     1 |       0 |              0 |
 | `ipc-subprocess` |     2 |       1 |              1 |
 
-## `file-read` (9)
+## `file-read` (10)
 
 | Site                                         | Location                            | Resource                                                  | Trigger                                  | Discipline | Crit | Durab |
 | -------------------------------------------- | ----------------------------------- | --------------------------------------------------------- | ---------------------------------------- | ---------- | ---- | ----- |
@@ -30,6 +30,7 @@ CI fails when this block goes stale (`render --doc … --check`).
 | `internal/extract.runExtract`                | `internal/extract/tables.go:104`    | —                                                         | —                                        | —          | —    | —     |
 | `internal/manifest.Load`                     | `internal/manifest/manifest.go:257` | —                                                         | —                                        | —          | —    | —     |
 | `internal/manifest.Manifest.Validate`        | `internal/manifest/manifest.go:528` | —                                                         | —                                        | —          | —    | —     |
+| `internal/scaffold.refreshExistingFacts`     | `internal/scaffold/scaffold.go:135` | —                                                         | —                                        | —          | —    | —     |
 
 ### Judgments
 
@@ -44,7 +45,7 @@ CI fails when this block goes stale (`render --doc … --check`).
 | `cmd/io-surface.runRender`         | `cmd/io-surface/commands.go:338`         | —                                            | —                                                   | —            | —    | —     |
 | `cmd/io-surface.writeDocVerified`  | `cmd/io-surface/commands.go:359`         | inventory doc (--doc FILE), in-place rewrite | every `io-surface render --doc` apply (not --check) | atomic-write | —    | —     |
 | `internal/manifest.AppendBaseline` | `internal/manifest/baseline_write.go:41` | baseline.cue of the manifest being edited    | every `io-surface baseline add` run                 | —            | —    | —     |
-| `internal/scaffold.Write`          | `internal/scaffold/scaffold.go:61`       | —                                            | —                                                   | —            | —    | —     |
+| `internal/scaffold.Write`          | `internal/scaffold/scaffold.go:117`      | —                                            | —                                                   | —            | —    | —     |
 
 ### Judgments
 
@@ -56,14 +57,14 @@ CI fails when this block goes stale (`render --doc … --check`).
 
 | Site                          | Location                           | Resource | Trigger | Discipline | Crit | Durab |
 | ----------------------------- | ---------------------------------- | -------- | ------- | ---------- | ---- | ----- |
-| `internal/scaffold.schemaCUE` | `internal/scaffold/scaffold.go:34` | —        | —       | —          | —    | —     |
+| `internal/scaffold.schemaCUE` | `internal/scaffold/scaffold.go:50` | —        | —       | —          | —    | —     |
 
 ## `ipc-subprocess` (2)
 
 | Site                      | Location                            | Resource                                        | Trigger                                           | Discipline | Crit | Durab |
 | ------------------------- | ----------------------------------- | ----------------------------------------------- | ------------------------------------------------- | ---------- | ---- | ----- |
 | `internal/absorb.gitHead` | `internal/absorb/absorb.go:167`     | git HEAD + worktree status of the analyzed repo | every absorb run without an explicit audit commit | —          | —    | —     |
-| `internal/scaffold.git`   | `internal/scaffold/scaffold.go:247` | —                                               | —                                                 | —          | —    | —     |
+| `internal/scaffold.git`   | `internal/scaffold/scaffold.go:328` | —                                               | —                                                 | —          | —    | —     |
 
 ### Judgments
 
@@ -100,11 +101,12 @@ CI fails when this block goes stale (`render --doc … --check`).
 > info until fleet evidence promotes one (policy D4); this section never fails
 > a build.
 
-> 1 finding(s): 0 error, 0 warning, 1 info — sorted by severity, then rule.
+> 2 finding(s): 0 error, 0 warning, 2 info — sorted by severity, then rule.
 
-| Severity | Rule                    | Location                           | Message                                                                                                            |
-| -------- | ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| info     | `io-surface/io-in-loop` | `internal/scaffold/scaffold.go:81` | atomicwrite.WriteWithPerm(path, files[name], 0o644) — I/O inside a loop (N+1 shape); consider hoisting or batching |
+| Severity | Rule                    | Location                            | Message                                                                                                            |
+| -------- | ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| info     | `io-surface/io-in-loop` | `internal/scaffold/scaffold.go:121` | atomicwrite.WriteWithPerm(path, files[name], 0o644) — I/O inside a loop (N+1 shape); consider hoisting or batching |
+| info     | `io-surface/io-in-loop` | `internal/scaffold/scaffold.go:155` | os.ReadFile(path) — I/O inside a loop (N+1 shape); consider hoisting or batching                                   |
 
 <!-- io-surface:end -->
 
