@@ -182,16 +182,16 @@ func runCheck(_ context.Context, root *rootFlags, flags checkFlags) error {
 	return nil
 }
 
-// plural returns the count's noun: the singular form when n is exactly 1,
-// the plural otherwise — 0 included, because "0 errors" already reads as a
-// plural count. One branch shared by every summary line, so none of them
+// plural renders a count with its noun: the singular form when n is exactly
+// 1, the plural otherwise — 0 included, because "0 errors" already reads as
+// a plural count. One branch shared by every summary line, so none of them
 // prints "1 sites"/"1 infos" again.
 func plural(n int, one, many string) string {
 	if n == 1 {
-		return one
+		many = one
 	}
 
-	return many
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 func printReport(rep *check.Report, w io.Writer) {
