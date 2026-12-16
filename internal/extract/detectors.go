@@ -408,8 +408,8 @@ func (s *escapeScan) Visit(n ast.Node) ast.Visitor {
 // on the way (a selector, a call, a binary or index expression, a
 // conversion) means the handle is consumed.
 func (s *escapeScan) chainIsValue(child ast.Node) bool {
-	for i := len(s.stack) - 1; i >= 0; i-- {
-		switch p := s.stack[i].(type) {
+	for _, v := range slices.Backward(s.stack) {
+		switch p := v.(type) {
 		case *ast.ReturnStmt:
 			return containsExpr(p.Results, child)
 		case *ast.AssignStmt:

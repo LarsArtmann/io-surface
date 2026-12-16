@@ -376,8 +376,8 @@ func (r *refresher) apply() ([]byte, error) {
 		}
 	}
 	out := slices.Clone(r.src)
-	for i := len(splices) - 1; i >= 0; i-- {
-		s := splices[i]
+	for _, s := range slices.Backward(splices) {
+
 		out = append(out[:s.start], append([]byte(s.text), out[s.end:]...)...)
 	}
 
@@ -388,10 +388,10 @@ func (r *refresher) apply() ([]byte, error) {
 // when the line has anything but layout whitespace in front of at.
 func (r *refresher) lineStart(at int) int {
 	for start := at; start > 0; start-- {
-		switch c := r.src[start-1]; {
-		case c == '\n':
+		switch c := r.src[start-1]; c {
+		case '\n':
 			return start
-		case c == ' ' || c == '\t' || c == '\r':
+		case ' ', '\t', '\r':
 		default:
 			return -1
 		}
@@ -406,9 +406,9 @@ func (r *refresher) lineStart(at int) int {
 // would take that too.
 func (r *refresher) lineEnd(at int) int {
 	for end := at; end < len(r.src); end++ {
-		switch c := r.src[end]; {
-		case c == ',' || c == ' ' || c == '\t' || c == '\r':
-		case c == '\n':
+		switch c := r.src[end]; c {
+		case ',', ' ', '\t', '\r':
+		case '\n':
 			return end + 1
 		default:
 			return -1
