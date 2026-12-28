@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"cmp"
+
 	"cuelang.org/go/cue/ast"
 	cueliteral "cuelang.org/go/cue/literal"
 	"cuelang.org/go/cue/parser"
@@ -31,13 +33,13 @@ const (
 // no sites struct, so a refresh cannot seed from it. There is deliberately
 // no fallback to bare regeneration: regenerating would silently drop every
 // declared-but-unextracted site and every inline claim (issue #5).
-var ErrFactsUnreadable = errorfamily.NewRejection(codeFactsUnreadable, "facts.cue is not a refreshable manifest")
+var ErrFactsUnreadable error = errorfamily.NewRejection(codeFactsUnreadable, "facts.cue is not a refreshable manifest")
 
 // errSiblingUnreadable means a sibling .cue file of the manifest package
 // does not parse, so the refresh cannot tell which file owns scope and
 // enforcement. Refusing beats writing a second copy that conflicts under
 // unification.
-var errSiblingUnreadable = errorfamily.NewRejection(codeSiblingUnreadable, "a manifest sibling file does not parse")
+var errSiblingUnreadable error = errorfamily.NewRejection(codeSiblingUnreadable, "a manifest sibling file does not parse")
 
 // RefreshFacts returns the refreshed facts.cue for a tree whose extraction
 // reports sites. It is pure: no file is read or written.
@@ -369,7 +371,7 @@ func (r *refresher) apply() ([]byte, error) {
 	for _, op := range r.appends {
 		splices = append(splices, op.splice(r.src))
 	}
-	slices.SortStableFunc(splices, func(a, b splice) int { return a.start - b.start })
+	slices.SortStableFunc(splices, func(a, b splice) int { return cmp.Compare(a.start, b.start) })
 	for i := 1; i < len(splices); i++ {
 		if splices[i].start < splices[i-1].end {
 			return nil, fmt.Errorf("%w: overlapping edits at byte %d", ErrFactsUnreadable, splices[i].start)
